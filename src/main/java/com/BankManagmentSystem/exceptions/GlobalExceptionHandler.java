@@ -4,34 +4,31 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
-import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Handle ALL custom exceptions
     @ExceptionHandler(CustomException.class)
-    public ResponseEntity<?> handleCustomException(CustomException ex) {
+    public ResponseEntity<ErrorResponse> handleCustomException(CustomException ex) {
 
-        return ResponseEntity
-                .status(ex.getStatus())
-                .body(Map.of(
-                        "timestamp", LocalDateTime.now(),
-                        "status", ex.getStatus().value(),
-                        "error", ex.getStatus().getReasonPhrase(),
-                        "message", ex.getMessage()));
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                ex.getStatus().value(),
+                ex.getStatus().getReasonPhrase(),
+                ex.getMessage());
+
+        return ResponseEntity.status(ex.getStatus()).body(error);
     }
 
-    // Handle unexpected exceptions
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<?> handleGeneralException(Exception ex) {
+    public ResponseEntity<ErrorResponse> handleGeneralException(Exception ex) {
 
-        return ResponseEntity
-                .status(500)
-                .body(Map.of(
-                        "timestamp", LocalDateTime.now(),
-                        "status", 500,
-                        "error", "Internal Server Error",
-                        "message", ex.getMessage()));
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                500,
+                "Internal Server Error",
+                ex.getMessage());
+
+        return ResponseEntity.status(500).body(error);
     }
 }

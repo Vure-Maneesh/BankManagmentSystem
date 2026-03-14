@@ -7,22 +7,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import com.BankManagmentSystem.dtos.ManagerTransferRequestDTO;
-import com.BankManagmentSystem.dtos.ManagerTransferResponseDTO;
-import com.BankManagmentSystem.dtos.RegistrationResponseDTO;
-import com.BankManagmentSystem.dtos.BranchRequestDTO.BranchResponseDTO;
-import com.BankManagmentSystem.dtos.BranchRequestDTO.BranchRequestDTO;
-import com.BankManagmentSystem.dtos.BankRequestDTO.BankRequestDTO;
-import com.BankManagmentSystem.dtos.BankRequestDTO.BankResponseDTO;
+import com.BankManagmentSystem.dtos.bank.BankRequestDTO;
+import com.BankManagmentSystem.dtos.bank.BankResponseDTO;
+import com.BankManagmentSystem.dtos.branch.BranchRequestDTO;
+import com.BankManagmentSystem.dtos.branch.BranchResponseDTO;
+import com.BankManagmentSystem.dtos.manager.ManagerTransferRequestDTO;
+import com.BankManagmentSystem.dtos.manager.ManagerTransferResponseDTO;
 import com.BankManagmentSystem.exceptions.BankNotFoundException;
-import com.BankManagmentSystem.exceptions.BankAlreadyExits;
+import com.BankManagmentSystem.exceptions.BankAlreadyExists;
 import com.BankManagmentSystem.exceptions.BranchNotFound;
 import com.BankManagmentSystem.exceptions.BranchAlreadyExists;
 import com.BankManagmentSystem.exceptions.ManagerNotFound;
 import com.BankManagmentSystem.interfaces.AdminService;
 import com.BankManagmentSystem.interfaces.AuthService;
-import com.BankManagmentSystem.model.User;
+import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 
 import lombok.RequiredArgsConstructor;
 
@@ -58,7 +56,7 @@ public class AdminController {
 
     @PostMapping("/add/bank")
     public ResponseEntity<BankResponseDTO> createBank(@RequestBody BankRequestDTO dto)
-            throws BankAlreadyExits {
+            throws BankAlreadyExists {
 
         return new ResponseEntity<>(adminService.createBank(dto), HttpStatus.CREATED);
     }
@@ -71,6 +69,7 @@ public class AdminController {
     @PostMapping("/add/branch")
     public ResponseEntity<BranchResponseDTO> createBranch(@RequestBody BranchRequestDTO dto)
             throws BankNotFoundException, BranchAlreadyExists {
+        System.out.println(dto);
 
         return new ResponseEntity<>(adminService.createBranch(dto), HttpStatus.CREATED);
     }

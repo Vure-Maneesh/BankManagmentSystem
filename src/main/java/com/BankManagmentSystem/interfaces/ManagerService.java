@@ -4,8 +4,8 @@ import java.util.List;
 
 import javax.security.auth.login.AccountNotFoundException;
 
-import com.BankManagmentSystem.dtos.AccountApprovalResponseDTO;
-import com.BankManagmentSystem.dtos.AccountResponseDTO;
+import com.BankManagmentSystem.dtos.account.AccountApprovalResponseDTO;
+import com.BankManagmentSystem.dtos.account.AccountResponseDTO;
 import com.BankManagmentSystem.exceptions.AccountException;
 import com.BankManagmentSystem.exceptions.ManagerNotFound;
 import com.BankManagmentSystem.model.Account;

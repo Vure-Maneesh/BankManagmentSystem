@@ -1,6 +1,6 @@
 package com.BankManagmentSystem.model;
 
-import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,16 +11,16 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
 @Data
-@AllArgsConstructor
 @NoArgsConstructor
-public class Account {
+@AllArgsConstructor
+public class Account extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,26 +29,27 @@ public class Account {
     @Column(unique = true, length = 11)
     private String accountNumber;
 
-    @ManyToOne(optional = false)
+    @ManyToOne
     @JoinColumn(name = "user_id")
     private User customer;
 
+    @ManyToOne
+    @JoinColumn(name = "branch_id")
+    @JsonIgnore
+    private Branch branch;
+
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private AccountType accountType;
 
-    @Column(nullable = false)
     private Double balance = 0.0;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
     private AccountStatus status;
 
-    private LocalDateTime createdAt;
-
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+    @Override
+    public String toString() {
+        return "Account [id=" + id + ", accountNumber=" + accountNumber + ", customer=" + customer + ", accountType="
+                + accountType + ", balance=" + balance + ", status=" + status + "]";
     }
 
 }

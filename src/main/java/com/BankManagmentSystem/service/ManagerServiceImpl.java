@@ -8,8 +8,11 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import com.BankManagmentSystem.dtos.AccountApprovalResponseDTO;
-import com.BankManagmentSystem.dtos.AccountResponseDTO;
+import com.BankManagmentSystem.dtos.account.AccountApprovalResponseDTO;
+import com.BankManagmentSystem.dtos.account.AccountResponseDTO;
+import com.BankManagmentSystem.exceptions.AccountException;
+import com.BankManagmentSystem.exceptions.NotAllowedException;
+import com.BankManagmentSystem.exceptions.UserNotFoundException;
 import com.BankManagmentSystem.interfaces.EmailService;
 import com.BankManagmentSystem.interfaces.ManagerService;
 import com.BankManagmentSystem.model.Account;
@@ -26,19 +29,20 @@ public class ManagerServiceImpl implements ManagerService {
     private final AccountRepository accountRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
-    private final ModelMapper mapper; // ✅ FIX
+    private final ModelMapper mapper;
 
     public ManagerServiceImpl(AccountRepository accountRepository,
             UserRepository userRepository,
             EmailService emailService,
-            ModelMapper mapper) { // ✅ FIX
+            ModelMapper mapper) {
+
         this.accountRepository = accountRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
-        this.mapper = mapper; // ✅ FIX
+        this.mapper = mapper;
     }
 
-    /* ================= APPROVE ================= */
+    /* ================= APPROVE ACCOUNT ================= */
 
     @Override
     @Transactional
@@ -46,18 +50,22 @@ public class ManagerServiceImpl implements ManagerService {
 
         User manager = getLoggedInUser();
 
-        Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
-
-        if (account.getStatus() != AccountStatus.PENDING) {
-            throw new RuntimeException("Only pending accounts can be approved");
+        if (manager.getBranch() == null) {
+            throw new NotAllowedException("Manager is not assigned to any branch");
         }
 
-        // 🔥 Branch validation
-        if (!manager.getBranch().getBranchId()
-                .equals(account.getCustomer().getBranch().getBranchId())) {
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new AccountException("Account not found"));
 
-            throw new RuntimeException(
+        if (account.getStatus() != AccountStatus.PENDING) {
+            throw new AccountException("Only PENDING accounts can be approved");
+        }
+
+        // Branch validation
+        if (!manager.getBranch().getBranchId()
+                .equals(account.getBranch().getBranchId())) {
+
+            throw new NotAllowedException(
                     "You can approve only accounts from your branch");
         }
 
@@ -68,6 +76,10 @@ public class ManagerServiceImpl implements ManagerService {
 
         accountRepository.save(account);
 
+        emailService.sendAccountCreatedEmail(
+                account.getCustomer().getEmail(),
+                accountNumber);
+
         AccountApprovalResponseDTO response = new AccountApprovalResponseDTO();
         response.setMessage("Account approved successfully");
         response.setAccountNumber(Long.parseLong(accountNumber));
@@ -76,7 +88,7 @@ public class ManagerServiceImpl implements ManagerService {
         return response;
     }
 
-    /* ================= REJECT ================= */
+    /* ================= REJECT ACCOUNT ================= */
 
     @Override
     @Transactional
@@ -84,17 +96,21 @@ public class ManagerServiceImpl implements ManagerService {
 
         User manager = getLoggedInUser();
 
+        if (manager.getBranch() == null) {
+            throw new NotAllowedException("Manager not assigned to any branch");
+        }
+
         Account account = accountRepository.findById(accountId)
-                .orElseThrow(() -> new RuntimeException("Account not found"));
+                .orElseThrow(() -> new AccountException("Account not found"));
 
         if (account.getStatus() != AccountStatus.PENDING) {
-            throw new RuntimeException("Only PENDING accounts can be rejected");
+            throw new AccountException("Only PENDING accounts can be rejected");
         }
 
         if (!manager.getBranch().getBranchId()
-                .equals(account.getCustomer().getBranch().getBranchId())) {
+                .equals(account.getBranch().getBranchId())) {
 
-            throw new RuntimeException(
+            throw new NotAllowedException(
                     "You can reject only accounts from your branch");
         }
 
@@ -102,7 +118,7 @@ public class ManagerServiceImpl implements ManagerService {
         accountRepository.save(account);
     }
 
-    /* ================= GET ACCOUNTS BY BRANCH ================= */
+    /* ================= GET PENDING ACCOUNTS ================= */
 
     @Override
     public List<AccountResponseDTO> getAccountsByBranch() {
@@ -110,24 +126,44 @@ public class ManagerServiceImpl implements ManagerService {
         User manager = getLoggedInUser();
 
         if (manager.getBranch() == null) {
-            throw new RuntimeException("Manager not assigned to branch");
+            throw new NotAllowedException("Manager not assigned to branch");
         }
 
         List<Account> accounts = accountRepository
-                .findByCustomer_Branch_BranchIdAndStatus(
+                .findByBranch_BranchIdAndStatus(
                         manager.getBranch().getBranchId(),
-                        AccountStatus.PENDING); // 🔥 Backend filtering
+                        AccountStatus.PENDING);
 
         return accounts.stream()
                 .map(account -> mapper.map(account, AccountResponseDTO.class))
                 .collect(Collectors.toList());
     }
 
-    /* ================= GET ALL ================= */
+    /* ================= GET ALL ACCOUNTS ================= */
 
     @Override
     public List<Account> getAllAccounts() {
         return accountRepository.findAll();
+    }
+
+    /* ================= GET ALL ACCOUNTS OF MANAGER BRANCH ================= */
+
+    @Override
+    public List<AccountResponseDTO> getAllAccountsByBranch() {
+
+        User manager = getLoggedInUser();
+
+        if (manager.getBranch() == null) {
+            throw new NotAllowedException("Manager not assigned to branch");
+        }
+
+        List<Account> accounts = accountRepository
+                .findByBranch_BranchId(
+                        manager.getBranch().getBranchId());
+
+        return accounts.stream()
+                .map(account -> mapper.map(account, AccountResponseDTO.class))
+                .collect(Collectors.toList());
     }
 
     /* ================= HELPER METHODS ================= */
@@ -139,7 +175,7 @@ public class ManagerServiceImpl implements ManagerService {
         String email = authentication.getName();
 
         return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new UserNotFoundException("User not found"));
     }
 
     private String generateAccountNumber() {
@@ -156,24 +192,6 @@ public class ManagerServiceImpl implements ManagerService {
             }
         }
 
-        throw new RuntimeException("Unable to generate unique account number");
-    }
-
-    @Override
-    public List<AccountResponseDTO> getAllAccountsByBranch() {
-
-        User manager = getLoggedInUser();
-
-        if (manager.getBranch() == null) {
-            throw new RuntimeException("Manager not assigned to branch");
-        }
-
-        List<Account> accounts = accountRepository
-                .findByCustomer_Branch_BranchId(
-                        manager.getBranch().getBranchId());
-
-        return accounts.stream()
-                .map(account -> mapper.map(account, AccountResponseDTO.class))
-                .collect(Collectors.toList());
+        throw new AccountException("Unable to generate unique account number");
     }
 }

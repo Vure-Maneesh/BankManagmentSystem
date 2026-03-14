@@ -1,17 +1,17 @@
 package com.BankManagmentSystem.service;
 
-import java.util.List;
-
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import com.BankManagmentSystem.dtos.AccountRequestDTO;
-import com.BankManagmentSystem.dtos.AccountResponseDTO;
-import com.BankManagmentSystem.dtos.BranchRequestDTO.MyAccount;
-import com.BankManagmentSystem.exceptions.CustomException;
+import com.BankManagmentSystem.dtos.account.AccountRequestDTO;
+import com.BankManagmentSystem.dtos.account.AccountResponseDTO;
+import com.BankManagmentSystem.dtos.branch.CustomerAccountSummaryDTO;
+import com.BankManagmentSystem.exceptions.AccountException;
+import com.BankManagmentSystem.exceptions.BranchNotFound;
 import com.BankManagmentSystem.exceptions.CustomerNotFound;
+import com.BankManagmentSystem.exceptions.NotAllowedException;
 import com.BankManagmentSystem.interfaces.CustomerService;
 import com.BankManagmentSystem.model.*;
 import com.BankManagmentSystem.repository.*;
@@ -33,9 +33,87 @@ public class CustomerServiceImpl implements CustomerService {
     @Autowired
     private ModelMapper mapper;
 
+    /* ================= OPEN ACCOUNT ================= */
+
     @Override
     @Transactional
     public AccountResponseDTO openAccount(AccountRequestDTO dto) {
+        System.out.println(dto);
+        String email = SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new CustomerNotFound("Customer not found"));
+
+        // Only CUSTOMER role allowed
+        if (user.getRole() != Role.CUSTOMER) {
+            throw new NotAllowedException("Only customers can request accounts");
+        }
+
+        // KYC validation
+        if (user.getStatus() != KycStatus.APPROVED) {
+            throw new NotAllowedException("Complete KYC before requesting an account");
+        }
+
+        // Prevent duplicate ACTIVE account
+        if (accountRepository.existsByCustomerAndAccountTypeAndStatus(
+                user, dto.getAccountType(), AccountStatus.ACTIVE)) {
+
+            throw new AccountException(
+                    "You already have an ACTIVE " + dto.getAccountType() + " account");
+        }
+
+        // Prevent duplicate PENDING request
+        if (accountRepository.existsByCustomerAndAccountTypeAndStatus(
+                user, dto.getAccountType(), AccountStatus.PENDING)) {
+
+            throw new AccountException(
+                    "You already have a PENDING request for this account type");
+        }
+
+        Branch branch = branchRepository.findById(dto.getBranchId())
+                .orElseThrow(() -> new BranchNotFound("Branch not found"));
+
+        // Assign branch if not already assigned
+        if (user.getBranch() == null) {
+
+            user.setBranch(branch);
+            userRepository.save(user);
+
+        } else if (!user.getBranch().getBranchId().equals(dto.getBranchId())) {
+
+            throw new NotAllowedException(
+                    "You cannot change your branch once it is assigned");
+        }
+
+        Account account = new Account();
+
+        account.setCustomer(user);
+        account.setBranch(branch);
+        account.setAccountType(dto.getAccountType());
+        account.setBalance(
+                dto.getInitialDeposit() != null ? dto.getInitialDeposit() : 0.0);
+        account.setStatus(AccountStatus.PENDING);
+
+        Account savedAccount = accountRepository.save(account);
+
+        AccountResponseDTO response = mapper.map(savedAccount, AccountResponseDTO.class);
+
+        response.setBranchName(branch.getName());
+        response.setBranchCity(branch.getCity());
+
+        System.out.println(account);
+        System.err.println(savedAccount);
+
+        return response;
+    }
+
+    /* ================= GET CUSTOMER ACCOUNT ================= */
+
+    @Override
+    public CustomerAccountSummaryDTO getMyAccount() {
 
         String email = SecurityContextHolder
                 .getContext()
@@ -43,52 +121,30 @@ public class CustomerServiceImpl implements CustomerService {
                 .getName();
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new CustomerNotFound("Customer not found"));
 
-        if (user.getRole() != Role.CUSTOMER) {
-            throw new RuntimeException("Only customers can request accounts");
+        Account account = accountRepository
+                .findTopByCustomerOrderByIdDesc(user)
+                .orElse(null);
+
+        if (account == null) {
+            return null;
         }
 
-        if (user.getStatus() != KycStatus.APPROVED) {
-            throw new RuntimeException("Please complete KYC before requesting account");
+        CustomerAccountSummaryDTO response = new CustomerAccountSummaryDTO();
+
+        response.setName(user.getName());
+        response.setEmail(user.getEmail());
+
+        if (user.getBranch() != null) {
+            response.setBranchName(user.getBranch().getName());
         }
 
-        // Prevent duplicate ACTIVE account
-        if (accountRepository.existsByCustomerAndAccountTypeAndStatus(
-                user, dto.getAccountType(), AccountStatus.ACTIVE)) {
+        response.setAccountNumber(account.getAccountNumber());
+        response.setAccountType(account.getAccountType());
+        response.setBalance(account.getBalance());
+        response.setStatus(account.getStatus());
 
-            throw new RuntimeException(
-                    "You already have an active " + dto.getAccountType() + " account");
-        }
-
-        // Prevent duplicate PENDING request
-        if (accountRepository.existsByCustomerAndAccountTypeAndStatus(
-                user, dto.getAccountType(), AccountStatus.PENDING)) {
-
-            throw new RuntimeException(
-                    "You already have a pending request for this account type");
-        }
-
-        Branch branch = branchRepository.findById(dto.getBranchId())
-                .orElseThrow(() -> new RuntimeException("Branch not found"));
-
-        if (user.getBranch() == null) {
-            user.setBranch(branch);
-            userRepository.save(user);
-        } else if (!user.getBranch().getBranchId().equals(dto.getBranchId())) {
-            throw new RuntimeException("You cannot change branch once assigned");
-        }
-
-        Account account = new Account();
-        account.setCustomer(user);
-        account.setAccountType(dto.getAccountType());
-        account.setBalance(
-                dto.getInitialDeposit() != null ? dto.getInitialDeposit() : 0.0);
-        account.setStatus(AccountStatus.PENDING);
-
-        Account saved = accountRepository.save(account);
-
-        return mapper.map(saved, AccountResponseDTO.class);
+        return response;
     }
-
 }

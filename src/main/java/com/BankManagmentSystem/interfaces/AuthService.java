@@ -2,9 +2,9 @@ package com.BankManagmentSystem.interfaces;
 
 import java.util.List;
 
-import com.BankManagmentSystem.dtos.ManagerRegister;
-import com.BankManagmentSystem.dtos.RegisterRequestDTO;
-import com.BankManagmentSystem.dtos.RegistrationResponseDTO;
+import com.BankManagmentSystem.dtos.Auth.ManagerRegister;
+import com.BankManagmentSystem.dtos.Auth.RegisterRequestDTO;
+import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.exceptions.AdminAlreadyExists;
 import com.BankManagmentSystem.exceptions.EmailAlreadyExists;
 import com.BankManagmentSystem.exceptions.IncorrectPasswordException;

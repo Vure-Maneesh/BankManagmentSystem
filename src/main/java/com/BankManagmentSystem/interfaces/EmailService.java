@@ -20,4 +20,6 @@ public interface EmailService {
      */
     void sendAccountApprovalEmail(Account account);
 
+    void sendAccountCreatedEmail(String email, String accountNumber);
+
 }

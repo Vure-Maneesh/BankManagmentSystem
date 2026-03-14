@@ -2,13 +2,15 @@ package com.BankManagmentSystem.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.*;
 import org.springframework.web.bind.annotation.*;
 
 import com.BankManagmentSystem.configurations.JwtService;
-import com.BankManagmentSystem.dtos.*;
+import com.BankManagmentSystem.dtos.Auth.LoginRequest;
+import com.BankManagmentSystem.dtos.Auth.LoginResponseDTO;
+import com.BankManagmentSystem.dtos.Auth.ManagerRegister;
+import com.BankManagmentSystem.dtos.Auth.RegisterRequestDTO;
+import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.exceptions.*;
 import com.BankManagmentSystem.interfaces.AuthService;
 import com.BankManagmentSystem.model.User;
@@ -28,12 +30,11 @@ public class AuthController {
         private final JwtService jwtService;
         private final UserRepository userRepository;
 
-        // =========================
-        // ADMIN REGISTRATION
-        // =========================
+        /* ================= ADMIN REGISTER ================= */
+
         @PostMapping("/admin/register")
         public ResponseEntity<RegistrationResponseDTO> adminRegister(
-                        @RequestBody @Valid RegisterRequestDTO requestDTO)
+                        @Valid @RequestBody RegisterRequestDTO requestDTO)
                         throws AdminAlreadyExists, EmailAlreadyExists,
                         MobileNumberAlreadyExists, IncorrectPasswordException {
 
@@ -42,12 +43,11 @@ public class AuthController {
                                 .body(authService.registerAdmin(requestDTO));
         }
 
-        // =========================
-        // MANAGER REGISTRATION
-        // =========================
+        /* ================= MANAGER REGISTER ================= */
+
         @PostMapping("/manager/register")
         public ResponseEntity<RegistrationResponseDTO> managerRegister(
-                        @RequestBody @Valid ManagerRegister managerRegister)
+                        @Valid @RequestBody ManagerRegister managerRegister)
                         throws EmailAlreadyExists, MobileNumberAlreadyExists,
                         IncorrectPasswordException {
 
@@ -56,12 +56,11 @@ public class AuthController {
                                 .body(authService.registerManager(managerRegister));
         }
 
-        // =========================
-        // CUSTOMER REGISTRATION
-        // =========================
+        /* ================= CUSTOMER REGISTER ================= */
+
         @PostMapping("/customer/register")
         public ResponseEntity<RegistrationResponseDTO> customerRegister(
-                        @RequestBody @Valid RegisterRequestDTO dto)
+                        @Valid @RequestBody RegisterRequestDTO dto)
                         throws EmailAlreadyExists, MobileNumberAlreadyExists,
                         IncorrectPasswordException {
 
@@ -70,54 +69,53 @@ public class AuthController {
                                 .body(authService.registerCustomer(dto));
         }
 
-        // =========================
-        // LOGIN (JWT)
-        // =========================
+        /* ================= LOGIN ================= */
+
         @PostMapping("/login")
         public ResponseEntity<LoginResponseDTO> login(
-                        @RequestBody @Valid LoginRequest request)
+                        @Valid @RequestBody LoginRequest request)
                         throws InvalidCredentialsException {
 
                 try {
-                        // 1. Authenticate credentials
+
                         authenticationManager.authenticate(
                                         new UsernamePasswordAuthenticationToken(
                                                         request.getEmail(),
                                                         request.getPassword()));
+
                 } catch (BadCredentialsException e) {
+
                         throw new InvalidCredentialsException(
                                         "Invalid email or password. Please try again.");
                 }
 
-                // 2. Fetch user
                 User user = userRepository.findByEmail(request.getEmail())
                                 .orElseThrow(() -> new InvalidCredentialsException(
                                                 "Invalid email or password. Please try again."));
 
-                // 3. Generate JWT
                 String token = jwtService.generateToken(user);
 
-                // 4. Optional branchId (manager / customer)
                 Long branchId = user.getBranch() != null
                                 ? user.getBranch().getBranchId()
                                 : null;
 
-                return ResponseEntity.ok(
-                                new LoginResponseDTO(
-                                                token,
-                                                user.getUserId(),
-                                                user.getRole(),
-                                                user.getName(),
-                                                branchId));
+                LoginResponseDTO response = new LoginResponseDTO(
+                                token,
+                                user.getUserId(),
+                                user.getRole(),
+                                user.getName(),
+                                branchId);
+
+                return ResponseEntity.ok(response);
         }
 
-        // =========================
-        // LOGOUT (STATELESS JWT)
-        // =========================
+        /* ================= LOGOUT ================= */
+
         @PostMapping("/logout")
-        public ResponseEntity<String> logout() {
-                // JWT is stateless → frontend deletes token
+        public ResponseEntity<?> logout() {
+
                 return ResponseEntity.ok(
-                                "Logout successful. Please remove token from client.");
+                                java.util.Map.of(
+                                                "message", "Logout successful"));
         }
 }

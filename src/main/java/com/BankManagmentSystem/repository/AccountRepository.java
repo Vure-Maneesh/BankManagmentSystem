@@ -8,28 +8,64 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.BankManagmentSystem.model.Account;
 import com.BankManagmentSystem.model.AccountStatus;
 import com.BankManagmentSystem.model.AccountType;
+import com.BankManagmentSystem.model.Branch;
 import com.BankManagmentSystem.model.User;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
-    Optional<Account> findTopByOrderByIdDesc();
+        // ================= BASIC =================
 
-    boolean existsByAccountNumber(String accountNumber);
+        Optional<Account> findByAccountNumber(String accountNumber);
 
-    List<Account> findByCustomer_Email(String email);
+        boolean existsByAccountNumber(String accountNumber);
 
-    Optional<Account> findByAccountNumber(String accountNumber);
+        Optional<Account> findTopByOrderByIdDesc();
 
-    boolean existsByCustomerAndAccountType(User customer, AccountType accountType);
+        Optional<Account> findTopByCustomerOrderByIdDesc(User customer);
 
-    List<Account> findByCustomer_Branch_BranchId(Long branchId);
+        // ================= CUSTOMER =================
 
-    List<Account> findByCustomer_Branch_BranchIdAndStatus(
-            Long branchId,
-            AccountStatus status);
+        List<Account> findByCustomer(User customer);
 
-    boolean existsByCustomerAndAccountTypeAndStatus(
-            User customer,
-            AccountType accountType,
-            AccountStatus status);
+        List<Account> findByCustomer_Email(String email);
+
+        List<Account> findByCustomerAndStatus(User customer, AccountStatus status);
+
+        boolean existsByCustomerAndAccountType(User customer, AccountType accountType);
+
+        boolean existsByCustomerAndAccountTypeAndStatus(
+                        User customer,
+                        AccountType accountType,
+                        AccountStatus status);
+
+        // ================= BRANCH =================
+
+        List<Account> findByBranch(Branch branch);
+
+        List<Account> findByBranch_BranchId(Long branchId);
+
+        List<Account> findByBranch_BranchIdAndStatus(
+                        Long branchId,
+                        AccountStatus status);
+
+        // ================= MANAGER APPROVAL =================
+
+        List<Account> findByStatus(AccountStatus status);
+
+        List<Account> findByBranchAndStatus(
+                        Branch branch,
+                        AccountStatus status);
+
+        // ================= DASHBOARD =================
+
+        long countByBranch_BranchId(Long branchId);
+
+        long countByBranch_BranchIdAndStatus(
+                        Long branchId,
+                        AccountStatus status);
+
+        long countByCustomer(User customer);
+
+        long countByStatus(AccountStatus status);
+
 }

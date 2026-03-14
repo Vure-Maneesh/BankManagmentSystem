@@ -2,19 +2,19 @@ package com.BankManagmentSystem.interfaces;
 
 import java.util.List;
 
-import com.BankManagmentSystem.dtos.ManagerApprovalResponseDTO;
-import com.BankManagmentSystem.dtos.ManagerTransferRequestDTO;
-import com.BankManagmentSystem.dtos.ManagerTransferResponseDTO;
-import com.BankManagmentSystem.dtos.RegistrationResponseDTO;
-import com.BankManagmentSystem.dtos.BankRequestDTO.BankRequestDTO;
-import com.BankManagmentSystem.dtos.BankRequestDTO.BankResponseDTO;
-import com.BankManagmentSystem.dtos.BranchRequestDTO.BranchRequestDTO;
-import com.BankManagmentSystem.dtos.BranchRequestDTO.BranchResponseDTO;
+import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
+import com.BankManagmentSystem.dtos.bank.BankRequestDTO;
+import com.BankManagmentSystem.dtos.bank.BankResponseDTO;
+import com.BankManagmentSystem.dtos.branch.BranchRequestDTO;
+import com.BankManagmentSystem.dtos.branch.BranchResponseDTO;
+import com.BankManagmentSystem.dtos.manager.ManagerApprovalResponseDTO;
+import com.BankManagmentSystem.dtos.manager.ManagerTransferRequestDTO;
+import com.BankManagmentSystem.dtos.manager.ManagerTransferResponseDTO;
 import com.BankManagmentSystem.exceptions.*;
 
 public interface AdminService {
 
-        BankResponseDTO createBank(BankRequestDTO dto) throws BankAlreadyExits;
+        BankResponseDTO createBank(BankRequestDTO dto) throws BankAlreadyExists;
 
         public BankResponseDTO getBank();
 

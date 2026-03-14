@@ -6,9 +6,12 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.BankManagmentSystem.dtos.*;
-import com.BankManagmentSystem.dtos.BankRequestDTO.*;
-import com.BankManagmentSystem.dtos.BranchRequestDTO.*;
+import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
+import com.BankManagmentSystem.dtos.bank.*;
+import com.BankManagmentSystem.dtos.branch.*;
+import com.BankManagmentSystem.dtos.manager.ManagerApprovalResponseDTO;
+import com.BankManagmentSystem.dtos.manager.ManagerTransferRequestDTO;
+import com.BankManagmentSystem.dtos.manager.ManagerTransferResponseDTO;
 import com.BankManagmentSystem.exceptions.*;
 import com.BankManagmentSystem.interfaces.AdminService;
 import com.BankManagmentSystem.interfaces.EmailService;
@@ -36,14 +39,14 @@ public class AdminServiceImpl implements AdminService {
     @Autowired
     private EmailService emailService;
 
-    // ================= CREATE BANK =================
+    /* ================= CREATE BANK ================= */
 
     @Override
     public BankResponseDTO createBank(BankRequestDTO dto)
-            throws BankAlreadyExits {
+            throws BankAlreadyExists {
 
-        if (bankRepository.count() >= 1) {
-            throw new BankAlreadyExits("Bank already exists");
+        if (bankRepository.findTopByOrderByBankIdAsc().isPresent()) {
+            throw new BankAlreadyExists("Bank already exists");
         }
 
         Bank bank = new Bank();
@@ -51,33 +54,29 @@ public class AdminServiceImpl implements AdminService {
         bank.setHeadOffice(dto.getHeadOffice());
         bank.setIfscCode(dto.getIfscCode());
 
-        bankRepository.save(bank);
+        Bank savedBank = bankRepository.save(bank);
 
-        return mapper.map(bank, BankResponseDTO.class);
+        return mapper.map(savedBank, BankResponseDTO.class);
     }
 
-    // ================= GET BANK =================
+    /* ================= GET BANK ================= */
 
     @Override
     public BankResponseDTO getBank() {
 
-        Bank bank = bankRepository.findAll()
-                .stream()
-                .findFirst()
-                .orElseThrow(() -> new BankNotFoundException("No bank configured yet"));
+        Bank bank = bankRepository.findTopByOrderByBankIdAsc()
+                .orElseThrow(() -> new BankNotFoundException("Bank not configured yet"));
 
         return mapper.map(bank, BankResponseDTO.class);
     }
 
-    // ================= CREATE BRANCH =================
+    /* ================= CREATE BRANCH ================= */
 
     @Override
     public BranchResponseDTO createBranch(BranchRequestDTO dto)
             throws BankNotFoundException, BranchAlreadyExists {
 
-        Bank bank = bankRepository.findAll()
-                .stream()
-                .findFirst()
+        Bank bank = bankRepository.findTopByOrderByBankIdAsc()
                 .orElseThrow(() -> new BankNotFoundException("Bank not created yet"));
 
         if (branchRepository.existsByNameAndBank(dto.getName(), bank)) {
@@ -90,20 +89,21 @@ public class AdminServiceImpl implements AdminService {
         branch.setAddress(dto.getAddress());
         branch.setBank(bank);
 
-        branchRepository.save(branch);
+        Branch savedBranch = branchRepository.save(branch);
 
-        return mapper.map(branch, BranchResponseDTO.class);
+        BranchResponseDTO response = mapper.map(savedBranch, BranchResponseDTO.class);
+        response.setBankName(bank.getName());
+
+        return response;
     }
 
-    // ================= GET ALL BRANCHES =================
+    /* ================= GET ALL BRANCHES ================= */
 
     @Override
     public List<BranchResponseDTO> getAllBranches()
             throws BankNotFoundException {
 
-        Bank bank = bankRepository.findAll()
-                .stream()
-                .findFirst()
+        Bank bank = bankRepository.findTopByOrderByBankIdAsc()
                 .orElseThrow(() -> new BankNotFoundException("Bank not found"));
 
         return branchRepository.findByBank(bank)
@@ -112,7 +112,7 @@ public class AdminServiceImpl implements AdminService {
                 .toList();
     }
 
-    // ================= APPROVE MANAGER =================
+    /* ================= APPROVE MANAGER ================= */
 
     @Override
     public ManagerApprovalResponseDTO approveManager(Long managerId)
@@ -122,10 +122,15 @@ public class AdminServiceImpl implements AdminService {
                 .orElseThrow(() -> new ManagerNotFound("Manager not found"));
 
         if (manager.getRole() != Role.BRANCH_MANAGER) {
-            throw new IllegalStateException("User is not a manager");
+            throw new NotAllowedException("User is not a branch manager");
+        }
+
+        if (manager.getStatus() == KycStatus.APPROVED) {
+            throw new NotAllowedException("Manager already approved");
         }
 
         manager.setStatus(KycStatus.APPROVED);
+
         userRepository.save(manager);
 
         emailService.sendApprovalEmail(manager);
@@ -137,7 +142,7 @@ public class AdminServiceImpl implements AdminService {
                 "Manager approved successfully");
     }
 
-    // ================= TRANSFER MANAGER =================
+    /* ================= TRANSFER MANAGER ================= */
 
     @Override
     public ManagerTransferResponseDTO transferManager(
@@ -145,37 +150,46 @@ public class AdminServiceImpl implements AdminService {
             throws ManagerNotFound, BranchNotFound {
 
         User manager = userRepository.findById(requestDTO.getManagerId())
-                .orElseThrow(() -> new ManagerNotFound("Manager Not Found"));
+                .orElseThrow(() -> new ManagerNotFound("Manager not found"));
 
-        Branch targetBranch = branchRepository.findById(
-                requestDTO.getTargetBranchId())
+        if (manager.getRole() != Role.BRANCH_MANAGER) {
+            throw new NotAllowedException("User is not a manager");
+        }
+
+        Branch oldBranch = manager.getBranch();
+
+        Branch targetBranch = branchRepository.findById(requestDTO.getTargetBranchId())
                 .orElseThrow(() -> new BranchNotFound("Target branch not found"));
+
+        if (userRepository.existsByBranchAndRole(targetBranch, Role.BRANCH_MANAGER)) {
+            throw new NotAllowedException("Target branch already has a manager");
+        }
 
         manager.setBranch(targetBranch);
 
-        branchRepository.save(targetBranch);
         userRepository.save(manager);
 
         return new ManagerTransferResponseDTO(
                 manager.getUserId(),
-                null,
+                manager.getName(),
+                oldBranch != null ? oldBranch.getBranchId() : null,
                 targetBranch.getBranchId(),
                 "Manager transferred successfully");
     }
 
-    // ================= GET ALL MANAGERS =================
+    /* ================= GET ALL MANAGERS ================= */
 
     @Override
     public List<RegistrationResponseDTO> getAllManagers() {
 
-        return userRepository.findAllWithBranchAndBank()
-                .stream()
-                .filter(user -> user.getRole() == Role.BRANCH_MANAGER)
+        List<User> managers = userRepository.findByRole(Role.BRANCH_MANAGER);
+
+        return managers.stream()
                 .map(this::mapToDTO)
                 .toList();
     }
 
-    // ================= ENTITY → DTO MAPPING =================
+    /* ================= ENTITY → DTO MAPPING ================= */
 
     private RegistrationResponseDTO mapToDTO(User user) {
 
@@ -189,10 +203,12 @@ public class AdminServiceImpl implements AdminService {
         dto.setStatus(user.getStatus());
 
         if (user.getBranch() != null) {
+
             dto.setBranchId(user.getBranch().getBranchId());
             dto.setBranchName(user.getBranch().getName());
 
             if (user.getBranch().getBank() != null) {
+
                 dto.setBankId(user.getBranch().getBank().getBankId());
                 dto.setBankName(user.getBranch().getBank().getName());
             }
