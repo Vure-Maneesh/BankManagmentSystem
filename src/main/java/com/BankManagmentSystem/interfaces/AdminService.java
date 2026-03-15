@@ -16,10 +16,12 @@ public interface AdminService {
 
         BankResponseDTO createBank(BankRequestDTO dto) throws BankAlreadyExists;
 
-        public BankResponseDTO getBank();
+        public List<BankResponseDTO> getBanks();
 
         BranchResponseDTO createBranch(BranchRequestDTO dto)
                         throws BankNotFoundException, BranchAlreadyExists;
+
+        public List<RegistrationResponseDTO> getAllPendingManagers();
 
         ManagerApprovalResponseDTO approveManager(Long managerId)
                         throws ManagerNotFound;

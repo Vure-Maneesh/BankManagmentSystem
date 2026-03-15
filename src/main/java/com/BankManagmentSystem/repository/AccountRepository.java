@@ -42,27 +42,21 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
         List<Account> findByBranch(Branch branch);
 
-        List<Account> findByBranch_BranchId(Long branchId);
+        List<Account> findByBranch_Id(Long branchId);
 
-        List<Account> findByBranch_BranchIdAndStatus(
-                        Long branchId,
-                        AccountStatus status);
+        List<Account> findByBranch_IdAndStatus(Long branchId, AccountStatus status);
+
+        long countByBranch_Id(Long branchId);
+
+        long countByBranch_IdAndStatus(Long branchId, AccountStatus status);
 
         // ================= MANAGER APPROVAL =================
 
         List<Account> findByStatus(AccountStatus status);
 
-        List<Account> findByBranchAndStatus(
-                        Branch branch,
-                        AccountStatus status);
+        List<Account> findByBranchAndStatus(Branch branch, AccountStatus status);
 
         // ================= DASHBOARD =================
-
-        long countByBranch_BranchId(Long branchId);
-
-        long countByBranch_BranchIdAndStatus(
-                        Long branchId,
-                        AccountStatus status);
 
         long countByCustomer(User customer);
 

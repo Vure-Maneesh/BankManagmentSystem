@@ -8,8 +8,9 @@ import org.springframework.web.bind.annotation.*;
 import com.BankManagmentSystem.configurations.JwtService;
 import com.BankManagmentSystem.dtos.Auth.LoginRequest;
 import com.BankManagmentSystem.dtos.Auth.LoginResponseDTO;
-import com.BankManagmentSystem.dtos.Auth.ManagerRegister;
-import com.BankManagmentSystem.dtos.Auth.RegisterRequestDTO;
+import com.BankManagmentSystem.dtos.Auth.RegisterAdminRequest;
+import com.BankManagmentSystem.dtos.Auth.RegisterCustomerRequest;
+import com.BankManagmentSystem.dtos.Auth.RegisterManagerRequest;
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.exceptions.*;
 import com.BankManagmentSystem.interfaces.AuthService;
@@ -34,20 +35,22 @@ public class AuthController {
 
         @PostMapping("/admin/register")
         public ResponseEntity<RegistrationResponseDTO> adminRegister(
-                        @Valid @RequestBody RegisterRequestDTO requestDTO)
+                        @Valid @RequestBody RegisterAdminRequest requestDTO)
                         throws AdminAlreadyExists, EmailAlreadyExists,
                         MobileNumberAlreadyExists, IncorrectPasswordException {
+                System.err.println(requestDTO);
 
                 return ResponseEntity
                                 .status(HttpStatus.CREATED)
                                 .body(authService.registerAdmin(requestDTO));
+
         }
 
         /* ================= MANAGER REGISTER ================= */
 
         @PostMapping("/manager/register")
         public ResponseEntity<RegistrationResponseDTO> managerRegister(
-                        @Valid @RequestBody ManagerRegister managerRegister)
+                        @Valid @RequestBody RegisterManagerRequest managerRegister)
                         throws EmailAlreadyExists, MobileNumberAlreadyExists,
                         IncorrectPasswordException {
 
@@ -60,7 +63,7 @@ public class AuthController {
 
         @PostMapping("/customer/register")
         public ResponseEntity<RegistrationResponseDTO> customerRegister(
-                        @Valid @RequestBody RegisterRequestDTO dto)
+                        @Valid @RequestBody RegisterCustomerRequest dto)
                         throws EmailAlreadyExists, MobileNumberAlreadyExists,
                         IncorrectPasswordException {
 
@@ -96,15 +99,15 @@ public class AuthController {
                 String token = jwtService.generateToken(user);
 
                 Long branchId = user.getBranch() != null
-                                ? user.getBranch().getBranchId()
+                                ? user.getBranch().getId()
                                 : null;
 
                 LoginResponseDTO response = new LoginResponseDTO(
                                 token,
-                                user.getUserId(),
-                                user.getRole(),
+                                user.getRole().toString(),
+                                user.getEmail(),
                                 user.getName(),
-                                branchId);
+                                user.getId());
 
                 return ResponseEntity.ok(response);
         }

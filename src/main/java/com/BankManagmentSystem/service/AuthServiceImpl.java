@@ -6,8 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import com.BankManagmentSystem.dtos.Auth.ManagerRegister;
-import com.BankManagmentSystem.dtos.Auth.RegisterRequestDTO;
+import com.BankManagmentSystem.dtos.Auth.RegisterAdminRequest;
+import com.BankManagmentSystem.dtos.Auth.RegisterCustomerRequest;
+import com.BankManagmentSystem.dtos.Auth.RegisterManagerRequest;
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.exceptions.AdminAlreadyExists;
 import com.BankManagmentSystem.exceptions.EmailAlreadyExists;
@@ -47,7 +48,7 @@ public class AuthServiceImpl implements AuthService {
             throw new EmailAlreadyExists("Email already registered");
         }
 
-        if (userRepository.existsByMobile(mobile)) {
+        if (userRepository.existsByPhone(mobile)) {
             throw new MobileNumberAlreadyExists("Mobile number already registered");
         }
     }
@@ -63,20 +64,23 @@ public class AuthServiceImpl implements AuthService {
     // ================= CUSTOMER REGISTRATION =================
 
     @Override
-    public RegistrationResponseDTO registerCustomer(RegisterRequestDTO dto)
+    public RegistrationResponseDTO registerCustomer(RegisterCustomerRequest dto)
             throws EmailAlreadyExists, MobileNumberAlreadyExists,
             IncorrectPasswordException {
 
-        validatePasswordMatch(dto.getPassword(), dto.getConfirmPassword());
-        validateEmailAndMobile(dto.getEmail(), dto.getMobile());
+        validateEmailAndMobile(dto.getEmail(), dto.getPhone());
 
         User customer = new User();
 
         customer.setName(dto.getName());
-        customer.setDob(dto.getDob());
+
         customer.setEmail(dto.getEmail());
-        customer.setMobile(dto.getMobile());
+        customer.setPhone(dto.getPhone());
         customer.setPassword(passwordEncoder.encode(dto.getPassword()));
+        customer.setAadharNumber(dto.getAadharNumber());
+        customer.setAddress(dto.getAddress());
+        customer.setDateOfBirth(dto.getDateOfBirth());
+        customer.setPanNumber(dto.getPanNumber());
         customer.setRole(Role.CUSTOMER);
         customer.setStatus(KycStatus.APPROVED);
 
@@ -88,24 +92,22 @@ public class AuthServiceImpl implements AuthService {
     // ================= ADMIN REGISTRATION =================
 
     @Override
-    public RegistrationResponseDTO registerAdmin(RegisterRequestDTO dto)
+    public RegistrationResponseDTO registerAdmin(RegisterAdminRequest dto)
             throws AdminAlreadyExists, EmailAlreadyExists,
             MobileNumberAlreadyExists, IncorrectPasswordException {
-
-        validatePasswordMatch(dto.getPassword(), dto.getConfirmPassword());
 
         if (userRepository.existsByRole(Role.ADMIN)) {
             throw new AdminAlreadyExists("Admin already exists");
         }
 
-        validateEmailAndMobile(dto.getEmail(), dto.getMobile());
+        validateEmailAndMobile(dto.getEmail(), dto.getPhone());
 
         User admin = new User();
 
         admin.setName(dto.getName());
-        admin.setDob(dto.getDob());
+
         admin.setEmail(dto.getEmail());
-        admin.setMobile(dto.getMobile());
+        admin.setPhone(dto.getPhone());
         admin.setPassword(passwordEncoder.encode(dto.getPassword()));
         admin.setRole(Role.ADMIN);
         admin.setStatus(KycStatus.APPROVED);
@@ -118,12 +120,12 @@ public class AuthServiceImpl implements AuthService {
     // ================= MANAGER REGISTRATION =================
 
     @Override
-    public RegistrationResponseDTO registerManager(ManagerRegister dto)
+    public RegistrationResponseDTO registerManager(
+            RegisterManagerRequest dto)
             throws EmailAlreadyExists, MobileNumberAlreadyExists,
             IncorrectPasswordException {
 
-        validatePasswordMatch(dto.getPassword(), dto.getConfirmPassword());
-        validateEmailAndMobile(dto.getEmail(), dto.getMobile());
+        validateEmailAndMobile(dto.getEmail(), dto.getPhone());
 
         Branch branch = branchRepository.findById(dto.getBranchId())
                 .orElseThrow(() -> new RuntimeException("Branch not found"));
@@ -136,13 +138,14 @@ public class AuthServiceImpl implements AuthService {
         User manager = new User();
 
         manager.setName(dto.getName());
-        manager.setDob(dto.getDob());
         manager.setEmail(dto.getEmail());
-        manager.setMobile(dto.getMobile());
+        manager.setPhone(dto.getPhone());
         manager.setPassword(passwordEncoder.encode(dto.getPassword()));
-        manager.setRole(Role.BRANCH_MANAGER);
+        manager.setRole(Role.MANAGER);
         manager.setStatus(KycStatus.PENDING);
         manager.setBranch(branch);
+        manager.setExperience(dto.getExperience());
+        manager.setQualification(dto.getQualification());
 
         userRepository.save(manager);
 
@@ -184,22 +187,21 @@ public class AuthServiceImpl implements AuthService {
 
         RegistrationResponseDTO dto = new RegistrationResponseDTO();
 
-        dto.setUserId(user.getUserId());
+        dto.setId(user.getId());
         dto.setName(user.getName());
         dto.setEmail(user.getEmail());
-        dto.setMobile(user.getMobile());
+        dto.setPhone(user.getPhone());
         dto.setRole(user.getRole());
         dto.setStatus(user.getStatus());
-        dto.setMessage(message);
 
         if (user.getBranch() != null) {
 
-            dto.setBranchId(user.getBranch().getBranchId());
+            dto.setBranchId(user.getBranch().getId());
             dto.setBranchName(user.getBranch().getName());
 
             if (user.getBranch().getBank() != null) {
                 dto.setBankId(user.getBranch().getBank().getBankId());
-                dto.setBankName(user.getBranch().getBank().getName());
+                dto.setBankName(user.getBranch().getBank().getBankName());
             }
         }
 

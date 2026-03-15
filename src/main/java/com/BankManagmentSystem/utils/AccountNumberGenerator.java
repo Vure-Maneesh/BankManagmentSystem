@@ -8,7 +8,7 @@ public class AccountNumberGenerator {
 
         String branchCode = account.getCustomer()
                 .getBranch()
-                .getBranchId()
+                .getId()
                 .toString();
 
         String timestamp = String.valueOf(System.currentTimeMillis());

@@ -1,17 +1,18 @@
 package com.BankManagmentSystem.dtos.bank;
 
 import jakarta.validation.constraints.NotBlank;
-import lombok.*;
+import lombok.Data;
 
 @Data
 public class BankRequestDTO {
 
     @NotBlank
-    private String bankName;
+    private String name;
 
     @NotBlank
     private String ifscCode;
 
     @NotBlank
-    private String headOffice;
+    private String address;
+
 }

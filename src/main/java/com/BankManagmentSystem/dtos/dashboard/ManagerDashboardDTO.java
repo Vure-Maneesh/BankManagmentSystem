@@ -1,15 +1,17 @@
 package com.BankManagmentSystem.dtos.dashboard;
 
-import lombok.*;
+import lombok.Data;
 
 @Data
 public class ManagerDashboardDTO {
 
-    private Long totalCustomers;
-
-    private Long totalAccounts;
-
     private Long pendingAccounts;
 
     private Long activeAccounts;
+
+    private Long totalCustomers;
+
+    private Long totalTransactions;
+
+    private String branchName;
 }

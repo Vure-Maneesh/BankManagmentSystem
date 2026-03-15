@@ -1,17 +1,21 @@
 package com.BankManagmentSystem.dtos.user;
 
-import lombok.*;
+import lombok.Data;
 
 @Data
 public class UserResponseDTO {
 
-    private Long userId;
+    private Long id;
 
     private String name;
 
     private String email;
 
+    private String phone;
+
     private String role;
 
-    private String branchName;
+    private String status;
+
+    private String createdAt;
 }

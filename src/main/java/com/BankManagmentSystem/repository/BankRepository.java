@@ -8,6 +8,6 @@ import com.BankManagmentSystem.model.Bank;
 
 public interface BankRepository extends JpaRepository<Bank, Long> {
 
-    Optional<Bank> findTopByOrderByBankIdAsc();
+    Optional<Bank> findFirstByOrderByBankIdAsc();
 
 }

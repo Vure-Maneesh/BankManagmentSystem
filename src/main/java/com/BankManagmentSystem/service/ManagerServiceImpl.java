@@ -62,8 +62,8 @@ public class ManagerServiceImpl implements ManagerService {
         }
 
         // Branch validation
-        if (!manager.getBranch().getBranchId()
-                .equals(account.getBranch().getBranchId())) {
+        if (!manager.getBranch().getId()
+                .equals(account.getBranch().getId())) {
 
             throw new NotAllowedException(
                     "You can approve only accounts from your branch");
@@ -107,8 +107,8 @@ public class ManagerServiceImpl implements ManagerService {
             throw new AccountException("Only PENDING accounts can be rejected");
         }
 
-        if (!manager.getBranch().getBranchId()
-                .equals(account.getBranch().getBranchId())) {
+        if (!manager.getBranch().getId()
+                .equals(account.getBranch().getId())) {
 
             throw new NotAllowedException(
                     "You can reject only accounts from your branch");
@@ -130,8 +130,8 @@ public class ManagerServiceImpl implements ManagerService {
         }
 
         List<Account> accounts = accountRepository
-                .findByBranch_BranchIdAndStatus(
-                        manager.getBranch().getBranchId(),
+                .findByBranch_IdAndStatus(
+                        manager.getBranch().getId(),
                         AccountStatus.PENDING);
 
         return accounts.stream()
@@ -158,8 +158,8 @@ public class ManagerServiceImpl implements ManagerService {
         }
 
         List<Account> accounts = accountRepository
-                .findByBranch_BranchId(
-                        manager.getBranch().getBranchId());
+                .findByBranch_Id(
+                        manager.getBranch().getId());
 
         return accounts.stream()
                 .map(account -> mapper.map(account, AccountResponseDTO.class))
@@ -193,5 +193,14 @@ public class ManagerServiceImpl implements ManagerService {
         }
 
         throw new AccountException("Unable to generate unique account number");
+    }
+
+    @Override
+    public List<AccountResponseDTO> getallPendingAccounts() {
+
+        return accountRepository.findByStatus(AccountStatus.PENDING)
+                .stream()
+                .map(account -> mapper.map(account, AccountResponseDTO.class))
+                .toList();
     }
 }

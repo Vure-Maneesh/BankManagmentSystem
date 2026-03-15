@@ -19,6 +19,8 @@ public interface ManagerService {
 
     List<Account> getAllAccounts();
 
+    public List<AccountResponseDTO> getallPendingAccounts();
+
     public List<AccountResponseDTO> getAllAccountsByBranch();
 
     public List<AccountResponseDTO> getAccountsByBranch();

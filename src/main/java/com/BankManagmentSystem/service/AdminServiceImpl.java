@@ -1,5 +1,6 @@
 package com.BankManagmentSystem.service;
 
+import java.io.ObjectInputFilter.Status;
 import java.util.List;
 
 import org.modelmapper.ModelMapper;
@@ -45,13 +46,13 @@ public class AdminServiceImpl implements AdminService {
     public BankResponseDTO createBank(BankRequestDTO dto)
             throws BankAlreadyExists {
 
-        if (bankRepository.findTopByOrderByBankIdAsc().isPresent()) {
+        if (bankRepository.findFirstByOrderByBankIdAsc().isPresent()) {
             throw new BankAlreadyExists("Bank already exists");
         }
 
         Bank bank = new Bank();
-        bank.setName(dto.getBankName());
-        bank.setHeadOffice(dto.getHeadOffice());
+        bank.setBankName(dto.getName());
+        bank.setHeadOffice(dto.getAddress());
         bank.setIfscCode(dto.getIfscCode());
 
         Bank savedBank = bankRepository.save(bank);
@@ -62,12 +63,23 @@ public class AdminServiceImpl implements AdminService {
     /* ================= GET BANK ================= */
 
     @Override
-    public BankResponseDTO getBank() {
+    public List<BankResponseDTO> getBanks() {
 
-        Bank bank = bankRepository.findTopByOrderByBankIdAsc()
-                .orElseThrow(() -> new BankNotFoundException("Bank not configured yet"));
+        List<Bank> banks = bankRepository.findAll();
 
-        return mapper.map(bank, BankResponseDTO.class);
+        return banks.stream().map(bank -> {
+
+            BankResponseDTO dto = new BankResponseDTO();
+
+            dto.setBankId(bank.getBankId());
+            dto.setBankName(bank.getBankName());
+            dto.setIfscCode(bank.getIfscCode());
+            dto.setHeadOffice(bank.getHeadOffice());
+            dto.setCreatedAt(bank.getCreatedAt().toString());
+
+            return dto;
+
+        }).toList();
     }
 
     /* ================= CREATE BRANCH ================= */
@@ -76,8 +88,8 @@ public class AdminServiceImpl implements AdminService {
     public BranchResponseDTO createBranch(BranchRequestDTO dto)
             throws BankNotFoundException, BranchAlreadyExists {
 
-        Bank bank = bankRepository.findTopByOrderByBankIdAsc()
-                .orElseThrow(() -> new BankNotFoundException("Bank not created yet"));
+        Bank bank = bankRepository.findById(dto.getBankId())
+                .orElseThrow(() -> new BankNotFoundException("Bank not found"));
 
         if (branchRepository.existsByNameAndBank(dto.getName(), bank)) {
             throw new BranchAlreadyExists("Branch already exists");
@@ -92,7 +104,7 @@ public class AdminServiceImpl implements AdminService {
         Branch savedBranch = branchRepository.save(branch);
 
         BranchResponseDTO response = mapper.map(savedBranch, BranchResponseDTO.class);
-        response.setBankName(bank.getName());
+        response.setBankName(bank.getBankName());
 
         return response;
     }
@@ -103,7 +115,7 @@ public class AdminServiceImpl implements AdminService {
     public List<BranchResponseDTO> getAllBranches()
             throws BankNotFoundException {
 
-        Bank bank = bankRepository.findTopByOrderByBankIdAsc()
+        Bank bank = bankRepository.findFirstByOrderByBankIdAsc()
                 .orElseThrow(() -> new BankNotFoundException("Bank not found"));
 
         return branchRepository.findByBank(bank)
@@ -121,7 +133,7 @@ public class AdminServiceImpl implements AdminService {
         User manager = userRepository.findById(managerId)
                 .orElseThrow(() -> new ManagerNotFound("Manager not found"));
 
-        if (manager.getRole() != Role.BRANCH_MANAGER) {
+        if (manager.getRole() != Role.MANAGER) {
             throw new NotAllowedException("User is not a branch manager");
         }
 
@@ -136,7 +148,7 @@ public class AdminServiceImpl implements AdminService {
         emailService.sendApprovalEmail(manager);
 
         return new ManagerApprovalResponseDTO(
-                manager.getUserId(),
+                manager.getId(),
                 manager.getName(),
                 manager.getStatus(),
                 "Manager approved successfully");
@@ -152,7 +164,7 @@ public class AdminServiceImpl implements AdminService {
         User manager = userRepository.findById(requestDTO.getManagerId())
                 .orElseThrow(() -> new ManagerNotFound("Manager not found"));
 
-        if (manager.getRole() != Role.BRANCH_MANAGER) {
+        if (manager.getRole() != Role.MANAGER) {
             throw new NotAllowedException("User is not a manager");
         }
 
@@ -161,7 +173,7 @@ public class AdminServiceImpl implements AdminService {
         Branch targetBranch = branchRepository.findById(requestDTO.getTargetBranchId())
                 .orElseThrow(() -> new BranchNotFound("Target branch not found"));
 
-        if (userRepository.existsByBranchAndRole(targetBranch, Role.BRANCH_MANAGER)) {
+        if (userRepository.existsByBranchAndRole(targetBranch, Role.MANAGER)) {
             throw new NotAllowedException("Target branch already has a manager");
         }
 
@@ -170,10 +182,10 @@ public class AdminServiceImpl implements AdminService {
         userRepository.save(manager);
 
         return new ManagerTransferResponseDTO(
-                manager.getUserId(),
+                manager.getId(),
                 manager.getName(),
-                oldBranch != null ? oldBranch.getBranchId() : null,
-                targetBranch.getBranchId(),
+                oldBranch != null ? oldBranch.getId() : null,
+                targetBranch.getId(),
                 "Manager transferred successfully");
     }
 
@@ -182,7 +194,19 @@ public class AdminServiceImpl implements AdminService {
     @Override
     public List<RegistrationResponseDTO> getAllManagers() {
 
-        List<User> managers = userRepository.findByRole(Role.BRANCH_MANAGER);
+        List<User> managers = userRepository.findByRole(Role.MANAGER);
+
+        return managers.stream()
+                .map(this::mapToDTO)
+                .toList();
+    }
+
+    /* ===================List Of Pending Managers================ */
+
+    public List<RegistrationResponseDTO> getAllPendingManagers() {
+
+        List<User> managers = userRepository
+                .findByRoleAndStatus(Role.MANAGER, KycStatus.PENDING);
 
         return managers.stream()
                 .map(this::mapToDTO)
@@ -195,22 +219,22 @@ public class AdminServiceImpl implements AdminService {
 
         RegistrationResponseDTO dto = new RegistrationResponseDTO();
 
-        dto.setUserId(user.getUserId());
+        dto.setId(user.getId());
         dto.setName(user.getName());
         dto.setEmail(user.getEmail());
-        dto.setMobile(user.getMobile());
+        dto.setPhone(user.getPhone());
         dto.setRole(user.getRole());
         dto.setStatus(user.getStatus());
 
         if (user.getBranch() != null) {
 
-            dto.setBranchId(user.getBranch().getBranchId());
+            dto.setBranchId(user.getBranch().getId());
             dto.setBranchName(user.getBranch().getName());
 
             if (user.getBranch().getBank() != null) {
 
                 dto.setBankId(user.getBranch().getBank().getBankId());
-                dto.setBankName(user.getBranch().getBank().getName());
+                dto.setBankName(user.getBranch().getBank().getBankName());
             }
         }
 

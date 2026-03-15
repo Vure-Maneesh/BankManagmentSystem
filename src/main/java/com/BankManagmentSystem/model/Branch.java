@@ -24,10 +24,13 @@ public class Branch extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long branchId;
+    private Long id;
+
     private String name;
 
     private String city;
+
+    private String state;
 
     private String address;
 

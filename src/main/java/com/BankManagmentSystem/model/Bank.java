@@ -27,7 +27,7 @@ public class Bank extends BaseEntity {
     private Long bankId;
 
     @Column(nullable = false, unique = true)
-    private String name;
+    private String bankName;
 
     @Column(nullable = false, unique = true)
     private String ifscCode;

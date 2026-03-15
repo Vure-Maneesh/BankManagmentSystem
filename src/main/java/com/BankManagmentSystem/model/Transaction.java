@@ -13,29 +13,30 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
+@Data
 @AllArgsConstructor
 @NoArgsConstructor
-@Data
 public class Transaction extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long transactionId;
+    private Long id;
+
+    private String transactionId;
+
+    @Enumerated(EnumType.STRING)
+    private TransactionType type;
+
+    private Double amount;
+
+    private String description;
 
     @ManyToOne
     @JoinColumn(name = "account_id")
     private Account account;
 
-    @Enumerated(EnumType.STRING)
-    private TransactionType transactionType;
-
-    private Double amount;
-
-    private String message;
+    private Double balance;
 
     @Enumerated(EnumType.STRING)
-    private PaymentStatus paymentStatus;
-
-    private String referenceNumber;
-
+    private PaymentStatus status;
 }

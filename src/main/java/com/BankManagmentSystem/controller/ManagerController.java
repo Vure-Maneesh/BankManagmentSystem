@@ -2,7 +2,6 @@ package com.BankManagmentSystem.controller;
 
 import javax.security.auth.login.AccountNotFoundException;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,36 +20,39 @@ public class ManagerController {
         this.managerService = managerService;
     }
 
-    @GetMapping("/branch")
-    public ResponseEntity<?> getAccountsByBranch() {
-        return ResponseEntity.ok(managerService.getAccountsByBranch());
+    /* ================= PENDING ACCOUNTS ================= */
+
+    @GetMapping("/accounts/pending")
+    public ResponseEntity<?> getPendingAccounts() {
+        return ResponseEntity.ok(managerService.getallPendingAccounts());
     }
 
-    @PutMapping("/approve/{accountId}")
-    public ResponseEntity<String> approveAccount(
-            @PathVariable Long accountId) throws AccountNotFoundException, ManagerNotFound, AccountException {
+    /* ================= ALL BRANCH ACCOUNTS ================= */
+
+    @GetMapping("/accounts")
+    public ResponseEntity<?> getBranchAccounts() {
+        return ResponseEntity.ok(managerService.getAllAccountsByBranch());
+    }
+
+    /* ================= APPROVE ACCOUNT ================= */
+
+    @PutMapping("/accounts/{accountId}/approve")
+    public ResponseEntity<String> approveAccount(@PathVariable Long accountId)
+            throws ManagerNotFound, AccountException, AccountNotFoundException {
 
         managerService.approveAccount(accountId);
 
         return ResponseEntity.ok("Account approved successfully");
     }
 
-    @PutMapping("/reject/{accountId}")
-    public ResponseEntity<String> rejectAccount(
-            @PathVariable Long accountId) {
+    /* ================= REJECT ACCOUNT ================= */
+
+    @PutMapping("/accounts/{accountId}/reject")
+    public ResponseEntity<String> rejectAccount(@PathVariable Long accountId) {
 
         managerService.rejectAccount(accountId);
 
         return ResponseEntity.ok("Account rejected successfully");
     }
 
-    @GetMapping("/allcustomers")
-    public ResponseEntity<?> getAllCustomers() {
-        return new ResponseEntity<>(managerService.getAllAccounts(), HttpStatus.OK);
-    }
-
-    @GetMapping("/branch/all")
-    public ResponseEntity<?> getAllAccountsByBranch() {
-        return ResponseEntity.ok(managerService.getAllAccountsByBranch());
-    }
 }

@@ -6,29 +6,43 @@ import com.BankManagmentSystem.model.Role;
 import lombok.*;
 
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class RegistrationResponseDTO {
 
-    private Long userId;
+    private Long id;
 
     private String name;
 
     private String email;
 
-    private String mobile;
+    private String phone;
 
     private Role role;
 
     private KycStatus status;
 
-    private Long branchId;
-
     private Long bankId;
-
-    private String branchName;
 
     private String bankName;
 
-    private String message;
+    private Long branchId;
+
+    private String branchName;
+
+    // Manager fields
+    private String qualification;
+
+    private Integer experience;
+
+    // Customer KYC fields
+    private String aadharNumber;
+
+    private String panNumber;
+
+    private String address;
 
     private String token;
+
 }

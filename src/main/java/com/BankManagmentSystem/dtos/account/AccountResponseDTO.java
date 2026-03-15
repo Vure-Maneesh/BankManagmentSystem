@@ -1,16 +1,14 @@
 package com.BankManagmentSystem.dtos.account;
 
-import java.time.LocalDateTime;
-
 import com.BankManagmentSystem.model.AccountStatus;
 import com.BankManagmentSystem.model.AccountType;
 
-import lombok.*;
+import lombok.Data;
 
 @Data
 public class AccountResponseDTO {
 
-    private Long accountId;
+    private Long id;
 
     private String accountNumber;
 
@@ -20,9 +18,13 @@ public class AccountResponseDTO {
 
     private AccountStatus status;
 
+    private Long customerId;
+
+    private String customerName;
+
+    private Long branchId;
+
     private String branchName;
 
-    private String branchCity;
-
-    private LocalDateTime createdAt;
+    private String createdAt;
 }

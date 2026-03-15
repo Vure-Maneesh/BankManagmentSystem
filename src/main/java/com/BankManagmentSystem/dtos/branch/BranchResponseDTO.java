@@ -1,24 +1,29 @@
 package com.BankManagmentSystem.dtos.branch;
 
-import java.time.LocalDateTime;
-import lombok.*;
+import lombok.Data;
 
 @Data
 public class BranchResponseDTO {
 
-    private Long branchId;
+    private Long id;
 
     private String name;
 
+    private String address;
+
     private String city;
 
-    private String address;
+    private String state;
+
+    private Long bankId;
 
     private String bankName;
 
+    private Long managerId;
+
     private String managerName;
 
-    private LocalDateTime createdAt;
+    private Long totalAccounts;
 
-    private LocalDateTime updatedAt;
+    private String createdAt;
 }

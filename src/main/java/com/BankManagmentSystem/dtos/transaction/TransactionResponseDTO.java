@@ -1,14 +1,14 @@
 package com.BankManagmentSystem.dtos.transaction;
 
-import java.time.LocalDateTime;
-
 import com.BankManagmentSystem.model.TransactionType;
 import com.BankManagmentSystem.model.PaymentStatus;
 
-import lombok.*;
+import lombok.Data;
 
 @Data
 public class TransactionResponseDTO {
+
+    private Long id;
 
     private String transactionId;
 
@@ -18,9 +18,15 @@ public class TransactionResponseDTO {
 
     private String description;
 
+    private String fromAccountNumber;
+
+    private String toAccountNumber;
+
+    private String accountNumber;
+
+    private Double balance;
+
     private PaymentStatus status;
 
-    private Double balanceAfter;
-
-    private LocalDateTime transactionDate;
+    private String createdAt;
 }

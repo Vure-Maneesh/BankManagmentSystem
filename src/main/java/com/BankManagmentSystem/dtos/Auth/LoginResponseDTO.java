@@ -1,7 +1,5 @@
 package com.BankManagmentSystem.dtos.Auth;
 
-import com.BankManagmentSystem.model.Role;
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,11 +11,11 @@ public class LoginResponseDTO {
 
     private String token;
 
-    private Long userId;
+    private String role;
 
-    private Role role;
+    private String email;
 
     private String name;
 
-    private Long branchId;
+    private Long id;
 }

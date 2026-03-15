@@ -6,30 +6,41 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.BankManagmentSystem.model.Branch;
+import com.BankManagmentSystem.model.KycStatus;
 import com.BankManagmentSystem.model.Role;
 import com.BankManagmentSystem.model.User;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
+    // ================= AUTH =================
+
     Optional<User> findByEmail(String email);
 
-    Optional<User> findByMobile(String mobile);
+    Optional<User> findByPhone(String phone);
 
-    boolean existsByRole(Role role);
+    Optional<User> findByEmailAndRole(String email, Role role);
+
+    // ================= VALIDATION =================
 
     boolean existsByEmail(String email);
 
-    boolean existsByMobile(String mobile);
+    boolean existsByPhone(String phone);
+
+    boolean existsByRole(Role role);
+
+    // ================= ROLE =================
 
     List<User> findByRole(Role role);
 
-    List<User> findByBranch(Branch branch);
+    List<User> findByRoleAndStatus(Role role, KycStatus status);
 
     long countByRole(Role role);
 
-    long countByBranch(Branch branch);
+    // ================= BRANCH =================
 
-    Optional<User> findByEmailAndRole(String email, Role role);
+    List<User> findByBranch(Branch branch);
+
+    long countByBranch(Branch branch);
 
     long countByRoleAndBranch(Role role, Branch branch);
 

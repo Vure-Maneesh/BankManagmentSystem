@@ -1,14 +1,22 @@
 package com.BankManagmentSystem.dtos.dashboard;
 
 import java.util.List;
-import com.BankManagmentSystem.dtos.account.AccountResponseDTO;
+import com.BankManagmentSystem.dtos.transaction.TransactionResponseDTO;
 
-import lombok.*;
+import lombok.Data;
 
 @Data
 public class CustomerDashboardDTO {
 
-    private List<AccountResponseDTO> accounts;
+    private String accountNumber;
 
-    private Double totalBalance;
+    private String accountType;
+
+    private Double balance;
+
+    private Double totalDeposits;
+
+    private Double totalWithdrawals;
+
+    private List<TransactionResponseDTO> recentTransactions;
 }

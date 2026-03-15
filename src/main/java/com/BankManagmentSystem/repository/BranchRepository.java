@@ -11,18 +11,32 @@ import com.BankManagmentSystem.model.User;
 
 public interface BranchRepository extends JpaRepository<Branch, Long> {
 
+    // ================= BANK =================
+
     // all branches of a bank
     List<Branch> findByBank(Bank bank);
+
+    // ================= VALIDATION =================
 
     // duplicate branch validation
     boolean existsByNameAndBank(String name, Bank bank);
 
+    // ================= LOCATION =================
+
     // branches by city
     List<Branch> findByCity(String city);
 
-    // manager assignment check
+    // ================= MANAGER =================
+
+    // check if manager already assigned to branch
     boolean existsByManager(User manager);
 
+    // get branch by manager
     Optional<Branch> findByManager(User manager);
+
+    // ================= EXTRA USEFUL =================
+
+    // count branches in bank (dashboard)
+    long countByBank(Bank bank);
 
 }

@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import com.BankManagmentSystem.dtos.bank.BankRequestDTO;
 import com.BankManagmentSystem.dtos.bank.BankResponseDTO;
@@ -47,6 +46,11 @@ public class AdminController {
         return ResponseEntity.ok(adminService.approveManager(managerId));
     }
 
+    @GetMapping("managers/pending")
+    public ResponseEntity<?> getallPendingManagers() {
+        return new ResponseEntity<>(adminService.getAllPendingManagers(), HttpStatus.OK);
+    }
+
     // @PutMapping("/managers/{managerId}/reject")
     // public ResponseEntity<?> rejectManager(@PathVariable Long managerId)
     // throws ManagerNotFound {
@@ -61,9 +65,9 @@ public class AdminController {
         return new ResponseEntity<>(adminService.createBank(dto), HttpStatus.CREATED);
     }
 
-    @GetMapping("/getBank")
-    public ResponseEntity<BankResponseDTO> getBank() {
-        return ResponseEntity.ok(adminService.getBank());
+    @GetMapping("/banks")
+    public ResponseEntity<List<BankResponseDTO>> getBanks() {
+        return ResponseEntity.ok(adminService.getBanks());
     }
 
     @PostMapping("/add/branch")
@@ -74,10 +78,11 @@ public class AdminController {
         return new ResponseEntity<>(adminService.createBranch(dto), HttpStatus.CREATED);
     }
 
-    @GetMapping("/getAll/branches")
-    public ResponseEntity<List<BranchResponseDTO>> getAllBranches() throws BankNotFoundException {
-        return ResponseEntity.ok(adminService.getAllBranches());
-    }
+    // @GetMapping("/getAll/branches")
+    // public ResponseEntity<List<BranchResponseDTO>> getAllBranches() throws
+    // BankNotFoundException {
+    // return ResponseEntity.ok(adminService.getAllBranches());
+    // }
 
     // @GetMapping("/branches/{branchId}/accounts/count")
     // public ResponseEntity<Long> getTotalAccountsInBranch(@PathVariable Long
@@ -87,7 +92,7 @@ public class AdminController {
     // return ResponseEntity.ok(adminService.getTotalAccountsInBranch(branchId));
     // }
 
-    @PutMapping("/managers/transfer")
+    @PutMapping("/managers/{managerId}/transfer")
     public ResponseEntity<ManagerTransferResponseDTO> transferManager(
             @RequestBody ManagerTransferRequestDTO request)
             throws ManagerNotFound, BranchNotFound {

@@ -34,11 +34,10 @@ public class CustomerServiceImpl implements CustomerService {
     private ModelMapper mapper;
 
     /* ================= OPEN ACCOUNT ================= */
-
     @Override
     @Transactional
     public AccountResponseDTO openAccount(AccountRequestDTO dto) {
-        System.out.println(dto);
+
         String email = SecurityContextHolder
                 .getContext()
                 .getAuthentication()
@@ -47,17 +46,14 @@ public class CustomerServiceImpl implements CustomerService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new CustomerNotFound("Customer not found"));
 
-        // Only CUSTOMER role allowed
         if (user.getRole() != Role.CUSTOMER) {
             throw new NotAllowedException("Only customers can request accounts");
         }
 
-        // KYC validation
         if (user.getStatus() != KycStatus.APPROVED) {
             throw new NotAllowedException("Complete KYC before requesting an account");
         }
 
-        // Prevent duplicate ACTIVE account
         if (accountRepository.existsByCustomerAndAccountTypeAndStatus(
                 user, dto.getAccountType(), AccountStatus.ACTIVE)) {
 
@@ -65,7 +61,6 @@ public class CustomerServiceImpl implements CustomerService {
                     "You already have an ACTIVE " + dto.getAccountType() + " account");
         }
 
-        // Prevent duplicate PENDING request
         if (accountRepository.existsByCustomerAndAccountTypeAndStatus(
                 user, dto.getAccountType(), AccountStatus.PENDING)) {
 
@@ -76,16 +71,11 @@ public class CustomerServiceImpl implements CustomerService {
         Branch branch = branchRepository.findById(dto.getBranchId())
                 .orElseThrow(() -> new BranchNotFound("Branch not found"));
 
-        // Assign branch if not already assigned
         if (user.getBranch() == null) {
-
             user.setBranch(branch);
             userRepository.save(user);
-
-        } else if (!user.getBranch().getBranchId().equals(dto.getBranchId())) {
-
-            throw new NotAllowedException(
-                    "You cannot change your branch once it is assigned");
+        } else if (!user.getBranch().getId().equals(dto.getBranchId())) {
+            throw new NotAllowedException("You cannot change your branch once it is assigned");
         }
 
         Account account = new Account();
@@ -93,23 +83,19 @@ public class CustomerServiceImpl implements CustomerService {
         account.setCustomer(user);
         account.setBranch(branch);
         account.setAccountType(dto.getAccountType());
-        account.setBalance(
-                dto.getInitialDeposit() != null ? dto.getInitialDeposit() : 0.0);
+        account.setBalance(dto.getInitialDeposit() != null ? dto.getInitialDeposit() : 0.0);
         account.setStatus(AccountStatus.PENDING);
 
         Account savedAccount = accountRepository.save(account);
 
         AccountResponseDTO response = mapper.map(savedAccount, AccountResponseDTO.class);
 
+        response.setCustomerId(user.getId());
+        response.setBranchId(branch.getId());
         response.setBranchName(branch.getName());
-        response.setBranchCity(branch.getCity());
-
-        System.out.println(account);
-        System.err.println(savedAccount);
 
         return response;
     }
-
     /* ================= GET CUSTOMER ACCOUNT ================= */
 
     @Override

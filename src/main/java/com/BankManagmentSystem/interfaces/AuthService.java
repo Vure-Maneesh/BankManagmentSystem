@@ -2,8 +2,10 @@ package com.BankManagmentSystem.interfaces;
 
 import java.util.List;
 
-import com.BankManagmentSystem.dtos.Auth.ManagerRegister;
-import com.BankManagmentSystem.dtos.Auth.RegisterRequestDTO;
+import com.BankManagmentSystem.dtos.Auth.RegisterAdminRequest;
+import com.BankManagmentSystem.dtos.Auth.RegisterCustomerRequest;
+import com.BankManagmentSystem.dtos.Auth.RegisterManagerRequest;
+
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.exceptions.AdminAlreadyExists;
 import com.BankManagmentSystem.exceptions.EmailAlreadyExists;
@@ -12,15 +14,16 @@ import com.BankManagmentSystem.exceptions.MobileNumberAlreadyExists;
 
 public interface AuthService {
 
-        RegistrationResponseDTO registerAdmin(RegisterRequestDTO dto)
+        RegistrationResponseDTO registerAdmin(RegisterAdminRequest dto)
                         throws AdminAlreadyExists, EmailAlreadyExists,
                         MobileNumberAlreadyExists, IncorrectPasswordException;
 
-        RegistrationResponseDTO registerManager(ManagerRegister dto)
+        RegistrationResponseDTO registerManager(
+                        RegisterManagerRequest dto)
                         throws EmailAlreadyExists, MobileNumberAlreadyExists,
                         IncorrectPasswordException;
 
-        RegistrationResponseDTO registerCustomer(RegisterRequestDTO dto)
+        RegistrationResponseDTO registerCustomer(RegisterCustomerRequest dto)
                         throws EmailAlreadyExists, MobileNumberAlreadyExists,
                         IncorrectPasswordException;
 
