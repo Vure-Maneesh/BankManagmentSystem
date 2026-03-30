@@ -2,26 +2,24 @@ package com.BankManagmentSystem.interfaces;
 
 import java.util.List;
 
-import javax.security.auth.login.AccountNotFoundException;
-
 import com.BankManagmentSystem.dtos.account.AccountApprovalResponseDTO;
 import com.BankManagmentSystem.dtos.account.AccountResponseDTO;
+import com.BankManagmentSystem.dtos.dashboard.managerDashboard.ManagerDashboardResponseDTO;
 import com.BankManagmentSystem.exceptions.AccountException;
 import com.BankManagmentSystem.exceptions.ManagerNotFound;
-import com.BankManagmentSystem.model.Account;
 
 public interface ManagerService {
 
-    public AccountApprovalResponseDTO approveAccount(Long accountId)
-            throws ManagerNotFound, AccountNotFoundException, AccountException;
+    // ✅ DASHBOARD
+    ManagerDashboardResponseDTO getFullDashboard();
 
-    public void rejectAccount(Long accountId);
+    // Accounts
+    AccountApprovalResponseDTO approveAccount(Long accountId)
+            throws ManagerNotFound, AccountException;
 
-    List<Account> getAllAccounts();
+    void rejectAccount(Long accountId);
 
-    public List<AccountResponseDTO> getallPendingAccounts();
+    List<AccountResponseDTO> getallPendingAccounts();
 
-    public List<AccountResponseDTO> getAllAccountsByBranch();
-
-    public List<AccountResponseDTO> getAccountsByBranch();
+    List<AccountResponseDTO> getAllAccountsByBranch();
 }

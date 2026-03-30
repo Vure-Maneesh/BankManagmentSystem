@@ -4,7 +4,12 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import com.BankManagmentSystem.dtos.dashboard.adminDashboard.ChartDataDto;
+import com.BankManagmentSystem.dtos.dashboard.managerDashboard.AccountTypeChartDTO;
+import com.BankManagmentSystem.dtos.dashboard.managerDashboard.MonthlyChartDTO;
 import com.BankManagmentSystem.model.Account;
 import com.BankManagmentSystem.model.AccountStatus;
 import com.BankManagmentSystem.model.AccountType;
@@ -13,53 +18,86 @@ import com.BankManagmentSystem.model.User;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
-        // ================= BASIC =================
+    // ================= BASIC =================
 
-        Optional<Account> findByAccountNumber(String accountNumber);
+    Optional<Account> findByAccountNumber(String accountNumber);
 
-        boolean existsByAccountNumber(String accountNumber);
+    boolean existsByAccountNumber(String accountNumber);
 
-        Optional<Account> findTopByOrderByIdDesc();
+    Optional<Account> findTopByOrderByIdDesc();
 
-        Optional<Account> findTopByCustomerOrderByIdDesc(User customer);
+    Optional<Account> findTopByCustomerOrderByIdDesc(User customer);
 
-        // ================= CUSTOMER =================
+    // ================= CUSTOMER =================
 
-        List<Account> findByCustomer(User customer);
+    List<Account> findByCustomer(User customer);
 
-        List<Account> findByCustomer_Email(String email);
+    List<Account> findByCustomer_Email(String email);
 
-        List<Account> findByCustomerAndStatus(User customer, AccountStatus status);
+    List<Account> findByCustomerAndStatus(User customer, AccountStatus status);
 
-        boolean existsByCustomerAndAccountType(User customer, AccountType accountType);
+    boolean existsByCustomerAndAccountType(User customer, AccountType accountType);
 
-        boolean existsByCustomerAndAccountTypeAndStatus(
-                        User customer,
-                        AccountType accountType,
-                        AccountStatus status);
+    boolean existsByCustomerAndAccountTypeAndStatus(
+            User customer,
+            AccountType accountType,
+            AccountStatus status);
 
-        // ================= BRANCH =================
+    // ================= BRANCH =================
 
-        List<Account> findByBranch(Branch branch);
+    List<Account> findByBranch(Branch branch);
 
-        List<Account> findByBranch_Id(Long branchId);
+    List<Account> findByBranch_Id(Long branchId);
 
-        List<Account> findByBranch_IdAndStatus(Long branchId, AccountStatus status);
+    List<Account> findByBranch_IdAndStatus(Long branchId, AccountStatus status);
 
-        long countByBranch_Id(Long branchId);
+    long countByBranch_Id(Long branchId);
 
-        long countByBranch_IdAndStatus(Long branchId, AccountStatus status);
+    long countByBranch_IdAndStatus(Long branchId, AccountStatus status);
 
-        // ================= MANAGER APPROVAL =================
+    // ================= MANAGER APPROVAL =================
 
-        List<Account> findByStatus(AccountStatus status);
+    List<Account> findByStatus(AccountStatus status);
 
-        List<Account> findByBranchAndStatus(Branch branch, AccountStatus status);
+    List<Account> findByBranchAndStatus(Branch branch, AccountStatus status);
 
-        // ================= DASHBOARD =================
+    // ================= DASHBOARD =================
 
-        long countByCustomer(User customer);
+    long countByCustomer(User customer);
 
-        long countByStatus(AccountStatus status);
+    long countByStatus(AccountStatus status);
+
+    @Query("""
+            SELECT new com.BankManagmentSystem.dtos.dashboard.adminDashboard.ChartDataDto(
+                b.name,
+                COUNT(a)
+            )
+            FROM Account a
+            JOIN a.branch b
+            GROUP BY b.name
+            """)
+    List<ChartDataDto> getAccountsPerBranch();
+
+    @Query("""
+                SELECT new com.BankManagmentSystem.dtos.dashboard.managerDashboard.MonthlyChartDTO(
+                    CAST(FUNCTION('DATE_FORMAT', a.createdAt, '%b') AS string),
+                    COUNT(a)
+                )
+                FROM Account a
+                WHERE a.branch.id = :branchId
+                GROUP BY FUNCTION('DATE_FORMAT', a.createdAt, '%b')
+            """)
+    List<MonthlyChartDTO> getAccountsPerMonth(@Param("branchId") Long branchId);
+
+    @Query("""
+                SELECT new com.BankManagmentSystem.dtos.dashboard.managerDashboard.AccountTypeChartDTO(
+                    a.accountType,
+                    COUNT(a)
+                )
+                FROM Account a
+                WHERE a.branch.id = :branchId
+                GROUP BY a.accountType
+            """)
+    List<AccountTypeChartDTO> getAccountTypeDistribution(Long branchId);
 
 }

@@ -4,7 +4,9 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import com.BankManagmentSystem.dtos.dashboard.adminDashboard.ChartDataDto;
 import com.BankManagmentSystem.model.Branch;
 import com.BankManagmentSystem.model.KycStatus;
 import com.BankManagmentSystem.model.Role;

@@ -4,7 +4,9 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import com.BankManagmentSystem.dtos.dashboard.adminDashboard.ChartDataDto;
 import com.BankManagmentSystem.model.Bank;
 import com.BankManagmentSystem.model.Branch;
 import com.BankManagmentSystem.model.User;
@@ -38,5 +40,16 @@ public interface BranchRepository extends JpaRepository<Branch, Long> {
 
     // count branches in bank (dashboard)
     long countByBank(Bank bank);
+
+    @Query("""
+                SELECT new com.BankManagmentSystem.dtos.dashboard.adminDashboard.ChartDataDto(
+                    b.name,
+                    COUNT(m)
+                )
+                FROM Branch b
+                LEFT JOIN b.manager m
+                GROUP BY b.name
+            """)
+    List<ChartDataDto> getManagersPerBranch();
 
 }

@@ -19,6 +19,7 @@ import com.BankManagmentSystem.exceptions.BranchAlreadyExists;
 import com.BankManagmentSystem.exceptions.ManagerNotFound;
 import com.BankManagmentSystem.interfaces.AdminService;
 import com.BankManagmentSystem.interfaces.AuthService;
+import com.BankManagmentSystem.service.AdminDashboardServiceImpl;
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 
 import lombok.RequiredArgsConstructor;
@@ -30,9 +31,15 @@ import lombok.RequiredArgsConstructor;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AdminDashboardServiceImpl adminDashboardService;
 
     @Autowired
     AuthService authService;
+
+    @GetMapping("/dashboard")
+    public ResponseEntity<?> getDashboard() {
+        return ResponseEntity.ok(adminDashboardService.getFullDashboard());
+    }
 
     @GetMapping("/managers")
     public ResponseEntity<List<RegistrationResponseDTO>> getAllManagers() {

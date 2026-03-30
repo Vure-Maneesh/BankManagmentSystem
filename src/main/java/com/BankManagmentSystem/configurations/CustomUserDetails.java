@@ -18,6 +18,11 @@ public class CustomUserDetails implements UserDetails {
         this.user = user;
     }
 
+    // ✅ ADD THIS METHOD
+    public User getUser() {
+        return this.user;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(

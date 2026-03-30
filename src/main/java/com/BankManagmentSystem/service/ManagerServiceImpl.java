@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.BankManagmentSystem.dtos.account.AccountApprovalResponseDTO;
 import com.BankManagmentSystem.dtos.account.AccountResponseDTO;
+import com.BankManagmentSystem.dtos.dashboard.managerDashboard.ManagerDashboardResponseDTO;
 import com.BankManagmentSystem.exceptions.AccountException;
 import com.BankManagmentSystem.exceptions.NotAllowedException;
 import com.BankManagmentSystem.exceptions.UserNotFoundException;
@@ -22,24 +23,23 @@ import com.BankManagmentSystem.repository.AccountRepository;
 import com.BankManagmentSystem.repository.UserRepository;
 
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class ManagerServiceImpl implements ManagerService {
 
     private final AccountRepository accountRepository;
+    private final ManagerDashboardServiceImpl managerDashboardService;
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final ModelMapper mapper;
 
-    public ManagerServiceImpl(AccountRepository accountRepository,
-            UserRepository userRepository,
-            EmailService emailService,
-            ModelMapper mapper) {
-
-        this.accountRepository = accountRepository;
-        this.userRepository = userRepository;
-        this.emailService = emailService;
-        this.mapper = mapper;
+    // ✅ DASHBOARD (FIXED)
+    @Override
+    public ManagerDashboardResponseDTO getFullDashboard() {
+        User manager = getLoggedInUser();
+        return managerDashboardService.getFullDashboard(manager);
     }
 
     /* ================= APPROVE ACCOUNT ================= */
@@ -61,12 +61,8 @@ public class ManagerServiceImpl implements ManagerService {
             throw new AccountException("Only PENDING accounts can be approved");
         }
 
-        // Branch validation
-        if (!manager.getBranch().getId()
-                .equals(account.getBranch().getId())) {
-
-            throw new NotAllowedException(
-                    "You can approve only accounts from your branch");
+        if (!manager.getBranch().getId().equals(account.getBranch().getId())) {
+            throw new NotAllowedException("You can approve only accounts from your branch");
         }
 
         String accountNumber = generateAccountNumber();
@@ -107,66 +103,45 @@ public class ManagerServiceImpl implements ManagerService {
             throw new AccountException("Only PENDING accounts can be rejected");
         }
 
-        if (!manager.getBranch().getId()
-                .equals(account.getBranch().getId())) {
-
-            throw new NotAllowedException(
-                    "You can reject only accounts from your branch");
+        if (!manager.getBranch().getId().equals(account.getBranch().getId())) {
+            throw new NotAllowedException("You can reject only accounts from your branch");
         }
 
         account.setStatus(AccountStatus.REJECTED);
         accountRepository.save(account);
     }
 
-    /* ================= GET PENDING ACCOUNTS ================= */
+    /* ================= PENDING ACCOUNTS (FIXED) ================= */
 
     @Override
-    public List<AccountResponseDTO> getAccountsByBranch() {
+    public List<AccountResponseDTO> getallPendingAccounts() {
 
         User manager = getLoggedInUser();
 
-        if (manager.getBranch() == null) {
-            throw new NotAllowedException("Manager not assigned to branch");
-        }
-
-        List<Account> accounts = accountRepository
+        return accountRepository
                 .findByBranch_IdAndStatus(
                         manager.getBranch().getId(),
-                        AccountStatus.PENDING);
-
-        return accounts.stream()
+                        AccountStatus.PENDING)
+                .stream()
                 .map(account -> mapper.map(account, AccountResponseDTO.class))
-                .collect(Collectors.toList());
+                .toList();
     }
 
-    /* ================= GET ALL ACCOUNTS ================= */
-
-    @Override
-    public List<Account> getAllAccounts() {
-        return accountRepository.findAll();
-    }
-
-    /* ================= GET ALL ACCOUNTS OF MANAGER BRANCH ================= */
+    /* ================= ALL ACCOUNTS ================= */
 
     @Override
     public List<AccountResponseDTO> getAllAccountsByBranch() {
 
         User manager = getLoggedInUser();
 
-        if (manager.getBranch() == null) {
-            throw new NotAllowedException("Manager not assigned to branch");
-        }
-
-        List<Account> accounts = accountRepository
-                .findByBranch_Id(
-                        manager.getBranch().getId());
-
-        return accounts.stream()
+        return accountRepository
+                .findByBranch_Id(manager.getBranch().getId())
+                .stream()
                 .map(account -> mapper.map(account, AccountResponseDTO.class))
                 .collect(Collectors.toList());
     }
 
-    /* ================= HELPER METHODS ================= */
+    /* ================= HELPER ================= */
 
     private User getLoggedInUser() {
 
@@ -193,14 +168,5 @@ public class ManagerServiceImpl implements ManagerService {
         }
 
         throw new AccountException("Unable to generate unique account number");
-    }
-
-    @Override
-    public List<AccountResponseDTO> getallPendingAccounts() {
-
-        return accountRepository.findByStatus(AccountStatus.PENDING)
-                .stream()
-                .map(account -> mapper.map(account, AccountResponseDTO.class))
-                .toList();
     }
 }
