@@ -17,8 +17,8 @@ import com.BankManagmentSystem.exceptions.UserNotFoundException;
 import com.BankManagmentSystem.interfaces.EmailService;
 import com.BankManagmentSystem.interfaces.ManagerService;
 import com.BankManagmentSystem.model.Account;
-import com.BankManagmentSystem.model.AccountStatus;
 import com.BankManagmentSystem.model.User;
+import com.BankManagmentSystem.model.enums.AccountStatus;
 import com.BankManagmentSystem.repository.AccountRepository;
 import com.BankManagmentSystem.repository.UserRepository;
 

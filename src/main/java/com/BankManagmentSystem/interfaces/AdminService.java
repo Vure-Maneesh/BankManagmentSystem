@@ -2,6 +2,7 @@ package com.BankManagmentSystem.interfaces;
 
 import java.util.List;
 
+import com.BankManagmentSystem.dtos.Auth.AssignManagerDTO;
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.dtos.bank.BankRequestDTO;
 import com.BankManagmentSystem.dtos.bank.BankResponseDTO;
@@ -34,4 +35,6 @@ public interface AdminService {
                         throws ManagerNotFound, BranchNotFound;
 
         List<RegistrationResponseDTO> getAllManagers(); // ✅ DTO
+
+        public RegistrationResponseDTO assignManagerToBranch(AssignManagerDTO dto);
 }

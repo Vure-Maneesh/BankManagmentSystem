@@ -8,6 +8,6 @@ import lombok.Data;
 public class AdminDashboardResponseDTO {
 
     private AdminDashboardDTO stats;
-    private List<ChartDataDto> managersPerBranch;
+    private List<ChartDataDto> transactionsPerBranch;
     private List<ChartDataDto> accountsPerBranch;
 }

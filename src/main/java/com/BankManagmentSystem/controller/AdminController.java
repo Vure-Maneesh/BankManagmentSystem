@@ -20,6 +20,7 @@ import com.BankManagmentSystem.exceptions.ManagerNotFound;
 import com.BankManagmentSystem.interfaces.AdminService;
 import com.BankManagmentSystem.interfaces.AuthService;
 import com.BankManagmentSystem.service.AdminDashboardServiceImpl;
+import com.BankManagmentSystem.dtos.Auth.AssignManagerDTO;
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 
 import lombok.RequiredArgsConstructor;
@@ -58,12 +59,12 @@ public class AdminController {
         return new ResponseEntity<>(adminService.getAllPendingManagers(), HttpStatus.OK);
     }
 
-    // @PutMapping("/managers/{managerId}/reject")
-    // public ResponseEntity<?> rejectManager(@PathVariable Long managerId)
-    // throws ManagerNotFound {
+    @PutMapping("/assign-manager")
+    public ResponseEntity<?> assignManager(@RequestBody AssignManagerDTO dto)
+            throws ManagerNotFound, BranchNotFound {
 
-    // return ResponseEntity.ok(adminService.rejectManager(managerId));
-    // }
+        return ResponseEntity.ok(adminService.assignManagerToBranch(dto));
+    }
 
     @PostMapping("/add/bank")
     public ResponseEntity<BankResponseDTO> createBank(@RequestBody BankRequestDTO dto)
@@ -85,26 +86,17 @@ public class AdminController {
         return new ResponseEntity<>(adminService.createBranch(dto), HttpStatus.CREATED);
     }
 
-    // @GetMapping("/getAll/branches")
-    // public ResponseEntity<List<BranchResponseDTO>> getAllBranches() throws
-    // BankNotFoundException {
-    // return ResponseEntity.ok(adminService.getAllBranches());
-    // }
-
-    // @GetMapping("/branches/{branchId}/accounts/count")
-    // public ResponseEntity<Long> getTotalAccountsInBranch(@PathVariable Long
-    // branchId)
-    // throws BranchNotFound {
-
-    // return ResponseEntity.ok(adminService.getTotalAccountsInBranch(branchId));
-    // }
-
     @PutMapping("/managers/{managerId}/transfer")
     public ResponseEntity<ManagerTransferResponseDTO> transferManager(
+            @PathVariable Long managerId,
             @RequestBody ManagerTransferRequestDTO request)
             throws ManagerNotFound, BranchNotFound {
 
-        return new ResponseEntity<>(adminService.transferManager(request), HttpStatus.ACCEPTED);
+        request.setManagerId(managerId);
+
+        return new ResponseEntity<>(
+                adminService.transferManager(request),
+                HttpStatus.ACCEPTED);
     }
 
     @GetMapping("/users")

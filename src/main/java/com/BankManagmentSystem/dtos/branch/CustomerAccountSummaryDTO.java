@@ -1,7 +1,7 @@
 package com.BankManagmentSystem.dtos.branch;
 
-import com.BankManagmentSystem.model.AccountStatus;
-import com.BankManagmentSystem.model.AccountType;
+import com.BankManagmentSystem.model.enums.AccountStatus;
+import com.BankManagmentSystem.model.enums.AccountType;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;

@@ -8,7 +8,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import com.BankManagmentSystem.model.User;
-import com.BankManagmentSystem.model.KycStatus;
+import com.BankManagmentSystem.model.enums.KycStatus;
 
 public class CustomUserDetails implements UserDetails {
 

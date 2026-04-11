@@ -18,9 +18,9 @@ import com.BankManagmentSystem.exceptions.UserNotFoundException;
 import com.BankManagmentSystem.interfaces.AuthService;
 import com.BankManagmentSystem.interfaces.EmailService;
 import com.BankManagmentSystem.model.Branch;
-import com.BankManagmentSystem.model.KycStatus;
-import com.BankManagmentSystem.model.Role;
 import com.BankManagmentSystem.model.User;
+import com.BankManagmentSystem.model.enums.KycStatus;
+import com.BankManagmentSystem.model.enums.Role;
 import com.BankManagmentSystem.repository.BranchRepository;
 import com.BankManagmentSystem.repository.UserRepository;
 
@@ -120,20 +120,10 @@ public class AuthServiceImpl implements AuthService {
     // ================= MANAGER REGISTRATION =================
 
     @Override
-    public RegistrationResponseDTO registerManager(
-            RegisterManagerRequest dto)
-            throws EmailAlreadyExists, MobileNumberAlreadyExists,
-            IncorrectPasswordException {
+    public RegistrationResponseDTO registerManager(RegisterManagerRequest dto)
+            throws EmailAlreadyExists, MobileNumberAlreadyExists, IncorrectPasswordException {
 
         validateEmailAndMobile(dto.getEmail(), dto.getPhone());
-
-        Branch branch = branchRepository.findById(dto.getBranchId())
-                .orElseThrow(() -> new RuntimeException("Branch not found"));
-
-        // Ensure branch does not already have a manager
-        if (branch.getManager() != null) {
-            throw new RuntimeException("Branch already has a manager");
-        }
 
         User manager = new User();
 
@@ -141,17 +131,21 @@ public class AuthServiceImpl implements AuthService {
         manager.setEmail(dto.getEmail());
         manager.setPhone(dto.getPhone());
         manager.setPassword(passwordEncoder.encode(dto.getPassword()));
+
         manager.setRole(Role.MANAGER);
         manager.setStatus(KycStatus.PENDING);
-        manager.setBranch(branch);
+
+        // ✅ NO BRANCH ASSIGNMENT HERE
+
         manager.setExperience(dto.getExperience());
         manager.setQualification(dto.getQualification());
 
-        userRepository.save(manager);
+        manager.setAadharNumber(dto.getAadharNumber());
+        manager.setPanNumber(dto.getPanNumber());
+        manager.setAddress(dto.getAddress());
+        manager.setDateOfBirth(dto.getDateOfBirth());
 
-        // Assign manager to branch
-        branch.setManager(manager);
-        branchRepository.save(branch);
+        userRepository.save(manager);
 
         emailService.sendPendingApprovalEmail(manager);
 
@@ -191,6 +185,15 @@ public class AuthServiceImpl implements AuthService {
         dto.setName(user.getName());
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());
+        dto.setAadharNumber(user.getAadharNumber());
+        dto.setPanNumber(user.getPanNumber());
+        dto.setDateOfBirth(user.getDateOfBirth());
+
+        // 🔥 FIX: Ensure values are properly mapped
+        dto.setExperience(user.getExperience() != null ? user.getExperience() : 0);
+        dto.setQualification(
+                user.getQualification() != null ? user.getQualification() : "N/A");
+
         dto.setRole(user.getRole());
         dto.setStatus(user.getStatus());
 

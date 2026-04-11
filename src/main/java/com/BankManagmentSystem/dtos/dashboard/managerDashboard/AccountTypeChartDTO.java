@@ -1,6 +1,6 @@
 package com.BankManagmentSystem.dtos.dashboard.managerDashboard;
 
-import com.BankManagmentSystem.model.AccountType;
+import com.BankManagmentSystem.model.enums.AccountType;
 
 public class AccountTypeChartDTO {
 

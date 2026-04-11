@@ -4,8 +4,8 @@ import org.springframework.stereotype.Service;
 
 import com.BankManagmentSystem.dtos.dashboard.adminDashboard.AdminDashboardDTO;
 import com.BankManagmentSystem.dtos.dashboard.adminDashboard.AdminDashboardResponseDTO;
-import com.BankManagmentSystem.model.KycStatus;
-import com.BankManagmentSystem.model.Role;
+import com.BankManagmentSystem.model.enums.KycStatus;
+import com.BankManagmentSystem.model.enums.Role;
 import com.BankManagmentSystem.repository.*;
 
 import lombok.RequiredArgsConstructor;
@@ -45,7 +45,9 @@ public class AdminDashboardServiceImpl {
         AdminDashboardResponseDTO response = new AdminDashboardResponseDTO();
 
         response.setStats(getDashboardStats());
-        response.setManagersPerBranch(branchRepository.getManagersPerBranch());
+        response.setTransactionsPerBranch(
+                transactionRepository.getTransactionsPerBranch());
+
         response.setAccountsPerBranch(accountRepository.getAccountsPerBranch());
 
         return response;

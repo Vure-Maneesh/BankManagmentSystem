@@ -1,7 +1,7 @@
 package com.BankManagmentSystem.dtos.account;
 
-import com.BankManagmentSystem.model.AccountStatus;
-import com.BankManagmentSystem.model.AccountType;
+import com.BankManagmentSystem.model.enums.AccountStatus;
+import com.BankManagmentSystem.model.enums.AccountType;
 
 import lombok.Data;
 

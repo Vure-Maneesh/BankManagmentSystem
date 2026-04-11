@@ -1,6 +1,6 @@
 package com.BankManagmentSystem.dtos.account;
 
-import com.BankManagmentSystem.model.AccountType;
+import com.BankManagmentSystem.model.enums.AccountType;
 
 import jakarta.validation.constraints.*;
 import lombok.*;

@@ -1,6 +1,6 @@
 package com.BankManagmentSystem.dtos.manager;
 
-import com.BankManagmentSystem.model.KycStatus;
+import com.BankManagmentSystem.model.enums.KycStatus;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

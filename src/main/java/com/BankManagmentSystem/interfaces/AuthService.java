@@ -2,6 +2,7 @@ package com.BankManagmentSystem.interfaces;
 
 import java.util.List;
 
+import com.BankManagmentSystem.dtos.Auth.AssignManagerDTO;
 import com.BankManagmentSystem.dtos.Auth.RegisterAdminRequest;
 import com.BankManagmentSystem.dtos.Auth.RegisterCustomerRequest;
 import com.BankManagmentSystem.dtos.Auth.RegisterManagerRequest;
@@ -30,4 +31,5 @@ public interface AuthService {
         RegistrationResponseDTO getByEmail(String email);
 
         List<RegistrationResponseDTO> getAllUsers();
+
 }

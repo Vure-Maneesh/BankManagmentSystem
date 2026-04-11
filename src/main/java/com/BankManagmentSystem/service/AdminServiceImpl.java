@@ -6,6 +6,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.BankManagmentSystem.dtos.Auth.AssignManagerDTO;
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.dtos.bank.*;
 import com.BankManagmentSystem.dtos.branch.*;
@@ -16,6 +17,8 @@ import com.BankManagmentSystem.exceptions.*;
 import com.BankManagmentSystem.interfaces.AdminService;
 import com.BankManagmentSystem.interfaces.EmailService;
 import com.BankManagmentSystem.model.*;
+import com.BankManagmentSystem.model.enums.KycStatus;
+import com.BankManagmentSystem.model.enums.Role;
 import com.BankManagmentSystem.repository.*;
 
 import jakarta.transaction.Transactional;
@@ -26,6 +29,12 @@ public class AdminServiceImpl implements AdminService {
 
     @Autowired
     private BankRepository bankRepository;
+
+    @Autowired
+    private AccountRepository accountRepository;
+
+    @Autowired
+    private TransactionRepository transactionRepository;
 
     @Autowired
     private BranchRepository branchRepository;
@@ -119,7 +128,16 @@ public class AdminServiceImpl implements AdminService {
 
         return branchRepository.findByBank(bank)
                 .stream()
-                .map(branch -> mapper.map(branch, BranchResponseDTO.class))
+                .map(branch -> {
+
+                    BranchResponseDTO dto = mapper.map(branch, BranchResponseDTO.class);
+
+                    // 🔥 MUST ADD THIS LINE
+                    Long count = accountRepository.countByBranch_Id(branch.getId());
+                    dto.setTotalAccounts(count);
+
+                    return dto;
+                })
                 .toList();
     }
 
@@ -140,6 +158,7 @@ public class AdminServiceImpl implements AdminService {
             throw new NotAllowedException("Manager already approved");
         }
 
+        // ✅ ONLY APPROVE (NO BRANCH)
         manager.setStatus(KycStatus.APPROVED);
 
         userRepository.save(manager);
@@ -150,9 +169,8 @@ public class AdminServiceImpl implements AdminService {
                 manager.getId(),
                 manager.getName(),
                 manager.getStatus(),
-                "Manager approved successfully");
+                "Manager approved. Awaiting branch assignment");
     }
-
     /* ================= TRANSFER MANAGER ================= */
 
     @Override
@@ -160,6 +178,16 @@ public class AdminServiceImpl implements AdminService {
             ManagerTransferRequestDTO requestDTO)
             throws ManagerNotFound, BranchNotFound {
 
+        // ✅ VALIDATIONS
+        if (requestDTO.getManagerId() == null) {
+            throw new IllegalArgumentException("Manager ID must not be null");
+        }
+
+        if (requestDTO.getTargetBranchId() == null) {
+            throw new IllegalArgumentException("Target Branch ID must not be null");
+        }
+
+        // ✅ GET MANAGER
         User manager = userRepository.findById(requestDTO.getManagerId())
                 .orElseThrow(() -> new ManagerNotFound("Manager not found"));
 
@@ -169,16 +197,26 @@ public class AdminServiceImpl implements AdminService {
 
         Branch oldBranch = manager.getBranch();
 
+        // ✅ GET TARGET BRANCH
         Branch targetBranch = branchRepository.findById(requestDTO.getTargetBranchId())
                 .orElseThrow(() -> new BranchNotFound("Target branch not found"));
 
+        // ✅ PREVENT SAME BRANCH TRANSFER (BEST PRACTICE)
+        if (oldBranch != null && oldBranch.getId().equals(targetBranch.getId())) {
+            throw new NotAllowedException("Manager is already in this branch");
+        }
+
+        // ✅ CHECK EXISTING MANAGER
         if (userRepository.existsByBranchAndRole(targetBranch, Role.MANAGER)) {
             throw new NotAllowedException("Target branch already has a manager");
         }
 
+        // ✅ TRANSFER
         manager.setBranch(targetBranch);
-
         userRepository.save(manager);
+
+        System.out.println("ManagerId: " + requestDTO.getManagerId());
+        System.out.println("TargetBranchId: " + requestDTO.getTargetBranchId());
 
         return new ManagerTransferResponseDTO(
                 manager.getId(),
@@ -212,6 +250,46 @@ public class AdminServiceImpl implements AdminService {
                 .toList();
     }
 
+    public RegistrationResponseDTO assignManagerToBranch(AssignManagerDTO dto)
+            throws ManagerNotFound, BranchNotFound {
+
+        User manager = userRepository.findById(dto.getManagerId())
+                .orElseThrow(() -> new ManagerNotFound("Manager not found"));
+
+        Branch branch = branchRepository.findById(dto.getBranchId())
+                .orElseThrow(() -> new BranchNotFound("Branch not found"));
+
+        // ✅ ROLE CHECK
+        if (manager.getRole() != Role.MANAGER) {
+            throw new NotAllowedException("User is not a manager");
+        }
+
+        // ✅ MUST BE APPROVED FIRST
+        if (manager.getStatus() != KycStatus.APPROVED) {
+            throw new NotAllowedException("Manager must be approved first");
+        }
+
+        // ✅ CHECK IF BRANCH ALREADY HAS MANAGER
+        if (branch.getManager() != null) {
+            throw new NotAllowedException("Branch already has a manager");
+        }
+
+        // ✅ REMOVE FROM OLD BRANCH (IMPORTANT FIX)
+        if (manager.getBranch() != null) {
+            Branch oldBranch = manager.getBranch();
+            oldBranch.setManager(null);
+        }
+
+        // ✅ ASSIGN NEW
+        manager.setBranch(branch);
+        branch.setManager(manager);
+
+        userRepository.save(manager);
+        branchRepository.save(branch);
+
+        return mapToDTO(manager);
+    }
+
     /* ================= ENTITY → DTO MAPPING ================= */
 
     private RegistrationResponseDTO mapToDTO(User user) {
@@ -222,8 +300,19 @@ public class AdminServiceImpl implements AdminService {
         dto.setName(user.getName());
         dto.setEmail(user.getEmail());
         dto.setPhone(user.getPhone());
+
+        dto.setExperience(user.getExperience());
+        dto.setQualification(user.getQualification());
+        dto.setAddress(user.getAddress());
+
         dto.setRole(user.getRole());
         dto.setStatus(user.getStatus());
+
+        // 🔥 NEW FIELD (JOINED DATE)
+        dto.setCreatedAt(
+                user.getCreatedAt() != null
+                        ? user.getCreatedAt()
+                        : null);
 
         if (user.getBranch() != null) {
 
@@ -239,4 +328,5 @@ public class AdminServiceImpl implements AdminService {
 
         return dto;
     }
+
 }

@@ -1,5 +1,7 @@
 package com.BankManagmentSystem.model;
 
+import com.BankManagmentSystem.model.enums.AccountStatus;
+import com.BankManagmentSystem.model.enums.AccountType;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;

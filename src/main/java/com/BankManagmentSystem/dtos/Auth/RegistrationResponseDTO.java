@@ -1,7 +1,10 @@
 package com.BankManagmentSystem.dtos.Auth;
 
-import com.BankManagmentSystem.model.KycStatus;
-import com.BankManagmentSystem.model.Role;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+import com.BankManagmentSystem.model.enums.KycStatus;
+import com.BankManagmentSystem.model.enums.Role;
 
 import lombok.*;
 
@@ -43,6 +46,8 @@ public class RegistrationResponseDTO {
 
     private String address;
 
-    private String token;
+    private LocalDate dateOfBirth;
 
+    private String token;
+    private LocalDateTime createdAt;
 }

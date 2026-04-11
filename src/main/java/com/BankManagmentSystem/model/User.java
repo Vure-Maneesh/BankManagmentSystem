@@ -2,6 +2,9 @@ package com.BankManagmentSystem.model;
 
 import java.time.LocalDate;
 
+import com.BankManagmentSystem.model.enums.KycStatus;
+import com.BankManagmentSystem.model.enums.Role;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;

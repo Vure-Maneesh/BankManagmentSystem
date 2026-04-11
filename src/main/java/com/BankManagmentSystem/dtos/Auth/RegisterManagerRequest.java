@@ -1,5 +1,7 @@
 package com.BankManagmentSystem.dtos.Auth;
 
+import java.time.LocalDate;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -22,8 +24,16 @@ public class RegisterManagerRequest {
     @NotBlank
     private String phone;
 
-    @NotNull
-    private Long branchId;
+    // @NotNull
+    // private Long branchId;
+
+    private String aadharNumber;
+
+    private String panNumber;
+
+    private String address;
+
+    private LocalDate dateOfBirth;
 
     @NotBlank
     private String qualification;

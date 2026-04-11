@@ -7,14 +7,17 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.BankManagmentSystem.dtos.BankAccountDTO;
 import com.BankManagmentSystem.dtos.dashboard.adminDashboard.ChartDataDto;
 import com.BankManagmentSystem.dtos.dashboard.managerDashboard.AccountTypeChartDTO;
 import com.BankManagmentSystem.dtos.dashboard.managerDashboard.MonthlyChartDTO;
 import com.BankManagmentSystem.model.Account;
-import com.BankManagmentSystem.model.AccountStatus;
-import com.BankManagmentSystem.model.AccountType;
+import com.BankManagmentSystem.model.Bank;
 import com.BankManagmentSystem.model.Branch;
+import com.BankManagmentSystem.model.Transaction;
 import com.BankManagmentSystem.model.User;
+import com.BankManagmentSystem.model.enums.AccountStatus;
+import com.BankManagmentSystem.model.enums.AccountType;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
 
@@ -99,5 +102,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
                 GROUP BY a.accountType
             """)
     List<AccountTypeChartDTO> getAccountTypeDistribution(Long branchId);
+
+    List<Account> findByBranch_Bank(Bank bank);
 
 }

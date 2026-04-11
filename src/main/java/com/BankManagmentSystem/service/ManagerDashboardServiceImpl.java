@@ -5,49 +5,54 @@ import org.springframework.stereotype.Service;
 
 import com.BankManagmentSystem.dtos.dashboard.managerDashboard.*;
 import com.BankManagmentSystem.model.*;
+import com.BankManagmentSystem.model.enums.AccountStatus;
 import com.BankManagmentSystem.repository.*;
 
 @Service
 @RequiredArgsConstructor
 public class ManagerDashboardServiceImpl {
 
-    private final AccountRepository accountRepository;
-    private final UserRepository userRepository;
-    private final TransactionRepository transactionRepository;
+        private final AccountRepository accountRepository;
+        private final UserRepository userRepository;
+        private final TransactionRepository transactionRepository;
 
-    // 🔥 MAIN METHOD
-    public ManagerDashboardResponseDTO getFullDashboard(User manager) {
+        // 🔥 MAIN METHOD
+        public ManagerDashboardResponseDTO getFullDashboard(User manager) {
 
-        ManagerDashboardResponseDTO response = new ManagerDashboardResponseDTO();
+                ManagerDashboardResponseDTO response = new ManagerDashboardResponseDTO();
 
-        Long branchId = manager.getBranch().getId();
+                Branch branch = manager.getBranch();
+                Long branchId = branch.getId();
 
-        // ✅ STATS
-        ManagerDashboardStatsDTO stats = new ManagerDashboardStatsDTO();
+                // ✅ STATS
+                ManagerDashboardStatsDTO stats = new ManagerDashboardStatsDTO();
 
-        stats.setPendingAccounts(
-                (int) accountRepository.countByBranch_IdAndStatus(branchId, AccountStatus.PENDING));
+                // ✅ Accounts (branch-level)
+                stats.setPendingAccounts(
+                                (int) accountRepository.countByBranch_IdAndStatus(branchId, AccountStatus.PENDING));
 
-        stats.setActiveAccounts(
-                (int) accountRepository.countByBranch_IdAndStatus(branchId, AccountStatus.ACTIVE));
+                stats.setActiveAccounts(
+                                (int) accountRepository.countByBranch_IdAndStatus(branchId, AccountStatus.ACTIVE));
 
-        stats.setTotalCustomers(
-                (int) userRepository.countByBranch(manager.getBranch()));
+                // ✅ Customers (ONLY THIS BRANCH)
+                stats.setTotalCustomers(
+                                (int) userRepository.countByBranch(branch));
 
-        stats.setTotalTransactions(
-                (int) transactionRepository.count());
+                // ✅ Transactions (ONLY THIS BRANCH)
+                stats.setTotalTransactions(
+                                (int) transactionRepository.countByBranchId(branchId));
 
-        stats.setBranchName(manager.getBranch().getName());
+                stats.setBranchName(branch.getName());
 
-        response.setStats(stats);
+                response.setStats(stats);
 
-        // ✅ CHARTS
-        response.setAccountsPerMonth(
-                accountRepository.getAccountsPerMonth(branchId));
+                // ✅ Charts (already branch-level 👍)
+                response.setAccountsPerMonth(
+                                accountRepository.getAccountsPerMonth(branchId));
 
-        response.setAccountTypeDistribution(
-                accountRepository.getAccountTypeDistribution(branchId));
+                response.setAccountTypeDistribution(
+                                accountRepository.getAccountTypeDistribution(branchId));
 
-        return response;
-    }
+                return response;
+        }
 }
