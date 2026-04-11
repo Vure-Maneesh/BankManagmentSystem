@@ -1,16 +1,22 @@
 package com.BankManagmentSystem.service;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 
+import com.BankManagmentSystem.dtos.Auth.ChangePasswordRequest;
 import com.BankManagmentSystem.dtos.Auth.RegisterAdminRequest;
 import com.BankManagmentSystem.dtos.Auth.RegisterCustomerRequest;
 import com.BankManagmentSystem.dtos.Auth.RegisterManagerRequest;
 import com.BankManagmentSystem.dtos.Auth.RegistrationResponseDTO;
 import com.BankManagmentSystem.exceptions.AdminAlreadyExists;
+import com.BankManagmentSystem.exceptions.CustomerNotFound;
 import com.BankManagmentSystem.exceptions.EmailAlreadyExists;
 import com.BankManagmentSystem.exceptions.IncorrectPasswordException;
 import com.BankManagmentSystem.exceptions.MobileNumberAlreadyExists;
@@ -38,6 +44,18 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private EmailService emailService;
+
+    private User getCurrentUser() {
+
+        Authentication authentication = SecurityContextHolder
+                .getContext()
+                .getAuthentication();
+
+        String email = authentication.getName(); // 🔥 username = email
+
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
 
     // ================= VALIDATIONS =================
 
@@ -209,5 +227,40 @@ public class AuthServiceImpl implements AuthService {
         }
 
         return dto;
+    }
+
+    @Override
+    public Map<String, String> changePassword(ChangePasswordRequest request) {
+
+        Authentication authentication = SecurityContextHolder
+                .getContext()
+                .getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new RuntimeException("User not authenticated");
+        }
+
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+        String email = userDetails.getUsername();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+
+        if (request.getCurrentPassword() == null || request.getNewPassword() == null) {
+            throw new RuntimeException("Password fields cannot be null");
+        }
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new RuntimeException("Current password is incorrect");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new RuntimeException("New password cannot be same as old password");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        return Map.of("message", "Password changed successfully"); // ✅ FIX
     }
 }

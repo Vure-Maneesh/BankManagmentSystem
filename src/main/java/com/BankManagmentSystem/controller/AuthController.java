@@ -1,11 +1,13 @@
 package com.BankManagmentSystem.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.*;
 import org.springframework.web.bind.annotation.*;
 
 import com.BankManagmentSystem.configurations.JwtService;
+import com.BankManagmentSystem.dtos.Auth.ChangePasswordRequest;
 import com.BankManagmentSystem.dtos.Auth.LoginRequest;
 import com.BankManagmentSystem.dtos.Auth.LoginResponseDTO;
 import com.BankManagmentSystem.dtos.Auth.RegisterAdminRequest;
@@ -120,5 +122,10 @@ public class AuthController {
                 return ResponseEntity.ok(
                                 java.util.Map.of(
                                                 "message", "Logout successful"));
+        }
+
+        @PutMapping("changePassword")
+        public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest request) {
+                return ResponseEntity.ok(authService.changePassword(request));
         }
 }
